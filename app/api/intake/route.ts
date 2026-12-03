@@ -79,13 +79,15 @@ export async function POST(request: Request) {
   const { intake } = result;
   try {
     const now = nowIso();
-    // Retries with the same submission_id are ignored, not duplicated.
+    // Retries with the same submission_id are ignored, not duplicated. Other
+    // constraint failures throw so the form falls back to email.
     await db
       .prepare(
-        `insert or ignore into project_intakes
+        `insert into project_intakes
           (id, submission_id, name, email, company, service, budget_range,
            timeline, goals, source, user_agent, created_at, updated_at)
-         values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         on conflict (submission_id) do nothing`,
       )
       .bind(
         crypto.randomUUID(),

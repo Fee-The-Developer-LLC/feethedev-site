@@ -86,13 +86,15 @@ export async function submitChangeRequest(
   const now = nowIso();
   let isNew = false;
   try {
-    // A repeated submission_id (double submit) inserts nothing.
+    // A repeated submission_id (double submit) inserts nothing; any other
+    // constraint failure throws and is reported to the client.
     const result = await access.db
       .prepare(
-        `insert or ignore into portal_change_requests
+        `insert into portal_change_requests
           (id, submission_id, project_id, client_id, title, details, page_url,
            priority, created_by_clerk_user_id, created_at, updated_at)
-         values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         on conflict (submission_id) do nothing`,
       )
       .bind(
         requestId,
