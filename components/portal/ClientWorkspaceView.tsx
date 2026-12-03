@@ -20,7 +20,7 @@ import type {
   PortalClientRow,
   PortalProjectRow,
   PortalRequestStatus,
-} from '@/lib/supabase/types';
+} from '@/lib/db/types';
 import { cn } from '@/lib/utils';
 
 import { PortalForm, fieldClass, labelClass } from './PortalForm';

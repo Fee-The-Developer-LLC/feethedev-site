@@ -8,9 +8,7 @@ import type {
   PortalProjectStatus,
   PortalRequestStatus,
   PortalUpdateKind,
-} from '@/lib/supabase/types';
-
-export const PORTAL_BUCKET = 'client-uploads';
+} from '@/lib/db/types';
 
 export const PORTAL_LIMITS = {
   fileBytes: 25 * 1024 * 1024,
@@ -21,7 +19,7 @@ export const PORTAL_LIMITS = {
   noteChars: 500,
 } as const;
 
-/** MIME types the bucket accepts, keyed to the extensions we allow. */
+/** MIME types the R2 uploads bucket accepts, keyed to the extensions we allow. */
 export const ALLOWED_UPLOADS: Record<string, string> = {
   png: 'image/png',
   jpg: 'image/jpeg',

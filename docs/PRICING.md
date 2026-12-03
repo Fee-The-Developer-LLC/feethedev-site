@@ -8,7 +8,7 @@
 | --------- | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
 | The site  | `lib/catalog.ts` builds /pricing, /services, the payments page and the /start service menu                            | `npm run build`                    |
 | Stripe    | Products, full and deposit prices (lookup keys `ftd_service_<slug>`, `…__deposit`), Payment Links, the veteran coupon | `npm run pricing:sync`             |
-| Supabase  | `public.service_catalog` mirror, via a generated migration                                                            | `npm run pricing:sql -- <file>`    |
+| D1        | `service_catalog` mirror, via a generated migration                                                                   | `npm run pricing:sql -- <file>`    |
 | Campaigns | Offer, price, discounts, ways to pay and link for every ad and DM                                                     | `npm run campaign:brief -- <slug>` |
 
 Never type a price into a page component, an ad, a caption or a DM.
@@ -73,7 +73,7 @@ Run from the repo root with `STRIPE_SECRET_KEY` in `.env.local` (never committed
 1. **Plan (read-only):** `npm run pricing:sync`.
 2. **Apply:** `npm run pricing:sync -- --apply` (add `--live` with a live key). New prices take over each lookup key, deposit prices and links are created, the veteran coupon is created, every link accepts promotion codes, and `lib/service-checkout-links.json` is rewritten. Old links stay active so the live site keeps selling.
 3. **Payment methods:** turn on Affirm, Afterpay and Klarna in the Stripe Dashboard.
-4. **Database:** apply `supabase/migrations/20261108220000_service_catalog_pricing_v3.sql`.
+4. **Database:** apply `migrations/` with `npm run db:migrate:remote`.
 5. **Deploy:** commit the catalog and links file, then `npm run deploy` (feethedeveloper.com deploys by hand).
 6. **Retire, after the new site is live:** `npm run pricing:sync -- --retire --live` switches off superseded links, archives their prices and archives retired products. A link in the committed links file is never touched.
 

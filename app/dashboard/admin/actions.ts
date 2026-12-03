@@ -9,13 +9,13 @@ import {
   storeUploads,
 } from '@/lib/portal/server';
 import type { ActionResult } from '@/lib/portal/shared';
-import { getSupabaseAdmin } from '@/lib/supabase/server';
+import { getDb, nowIso } from '@/lib/db';
 import type {
   PortalProjectStatus,
   PortalRequestStatus,
   PortalTier,
   PortalUpdateKind,
-} from '@/lib/supabase/types';
+} from '@/lib/db/types';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -44,7 +44,7 @@ function text(form: FormData, field: string, max = 5000): string {
 
 async function requireAdmin() {
   const viewer = await getPortalViewer();
-  const db = getSupabaseAdmin();
+  const db = getDb();
   if (!viewer?.isAdmin || !db) return null;
   return db;
 }
@@ -73,13 +73,26 @@ export async function createPortalClient(
   if (!displayName) return failed('Enter the client name.');
   if (tier !== 'premium' && tier !== 'standard') return failed('Pick a plan.');
 
-  const { error } = await db
-    .from('portal_clients')
-    .upsert(
-      { email, display_name: displayName, company, tier, active: true },
-      { onConflict: 'email' },
-    );
-  if (error) return failed(`Could not save client: ${error.message}`);
+  const now = nowIso();
+  try {
+    await db
+      .prepare(
+        `insert into portal_clients
+          (id, email, display_name, company, tier, active, created_at, updated_at)
+         values (?, ?, ?, ?, ?, 1, ?, ?)
+         on conflict (email) do update set
+           display_name = excluded.display_name,
+           company = excluded.company,
+           tier = excluded.tier,
+           active = 1,
+           updated_at = excluded.updated_at`,
+      )
+      .bind(crypto.randomUUID(), email, displayName, company, tier, now, now)
+      .run();
+  } catch (error) {
+    console.error('[portal] save client failed', error);
+    return failed('Could not save the client.');
+  }
   return done(`${displayName} is attached to ${email}.`);
 }
 
@@ -102,14 +115,29 @@ export async function createPortalProject(
   }
   if (!STATUSES.includes(status)) return failed('Pick a stage.');
 
-  const { error } = await db.from('portal_projects').insert({
-    client_id: clientId,
-    name,
-    site_url: siteUrl,
-    status,
-    summary,
-  });
-  if (error) return failed(`Could not create project: ${error.message}`);
+  const now = nowIso();
+  try {
+    await db
+      .prepare(
+        `insert into portal_projects
+          (id, client_id, name, site_url, status, summary, created_at, updated_at)
+         values (?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .bind(
+        crypto.randomUUID(),
+        clientId,
+        name,
+        siteUrl,
+        status,
+        summary,
+        now,
+        now,
+      )
+      .run();
+  } catch (error) {
+    console.error('[portal] create project failed', error);
+    return failed('Could not create the project.');
+  }
   return done(`Project “${name}” created.`);
 }
 
@@ -132,17 +160,18 @@ export async function updatePortalProject(
   }
   if (due && !/^\d{4}-\d{2}-\d{2}$/.test(due)) return failed('Invalid date.');
 
-  const { error } = await db
-    .from('portal_projects')
-    .update({
-      status,
-      site_url: siteUrl,
-      next_milestone: nextMilestone,
-      next_milestone_due: due,
-      updated_at: new Date().toISOString(),
-    })
-    .eq('id', projectId);
-  if (error) return failed(`Could not update project: ${error.message}`);
+  try {
+    await db
+      .prepare(
+        `update portal_projects set status = ?, site_url = ?, next_milestone = ?,
+           next_milestone_due = ?, updated_at = ? where id = ?`,
+      )
+      .bind(status, siteUrl, nextMilestone, due, nowIso(), projectId)
+      .run();
+  } catch (error) {
+    console.error('[portal] update project failed', error);
+    return failed('Could not update the project.');
+  }
   return done('Project updated.');
 }
 
@@ -159,10 +188,18 @@ export async function postPortalUpdate(form: FormData): Promise<ActionResult> {
   if (!KINDS.includes(kind)) return failed('Pick an update type.');
   if (!title || !body) return failed('Add a title and a message.');
 
-  const { error } = await db
-    .from('portal_updates')
-    .insert({ project_id: projectId, kind, title, body });
-  if (error) return failed(`Could not post update: ${error.message}`);
+  try {
+    await db
+      .prepare(
+        `insert into portal_updates (id, project_id, kind, title, body, created_at)
+         values (?, ?, ?, ?, ?, ?)`,
+      )
+      .bind(crypto.randomUUID(), projectId, kind, title, body, nowIso())
+      .run();
+  } catch (error) {
+    console.error('[portal] post update failed', error);
+    return failed('Could not post the update.');
+  }
   return done('Update posted to the client dashboard.');
 }
 
@@ -179,15 +216,18 @@ export async function updateChangeRequest(
   if (!UUID.test(requestId)) return failed('Unknown request.');
   if (!REQUEST_STATUSES.includes(status)) return failed('Pick a status.');
 
-  const { error } = await db
-    .from('portal_change_requests')
-    .update({
-      status,
-      studio_note: studioNote,
-      updated_at: new Date().toISOString(),
-    })
-    .eq('id', requestId);
-  if (error) return failed(`Could not update request: ${error.message}`);
+  try {
+    await db
+      .prepare(
+        `update portal_change_requests set status = ?, studio_note = ?, updated_at = ?
+         where id = ?`,
+      )
+      .bind(status, studioNote, nowIso(), requestId)
+      .run();
+  } catch (error) {
+    console.error('[portal] update request failed', error);
+    return failed('Could not update the request.');
+  }
   return done('Request updated.');
 }
 
@@ -198,11 +238,10 @@ export async function uploadStudioFiles(form: FormData): Promise<ActionResult> {
   const projectId = text(form, 'projectId');
   if (!UUID.test(projectId)) return failed('Pick a project.');
 
-  const { data: project } = await db
-    .from('portal_projects')
-    .select('id, client_id')
-    .eq('id', projectId)
-    .maybeSingle();
+  const project = await db
+    .prepare('select id, client_id from portal_projects where id = ?')
+    .bind(projectId)
+    .first<{ id: string; client_id: string }>();
   if (!project) return failed('Unknown project.');
 
   const files = readUploads(form, 'files');

@@ -18,12 +18,26 @@
     "directory": ".open-next/assets",
     "binding": "ASSETS",
   },
+  // Client records, intakes and the service catalog live in D1 (./migrations).
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "feethedev-db",
+      "database_id": "c5b53970-e51e-4c16-a229-d92b2727460c",
+      "migrations_dir": "migrations",
+    },
+  ],
+  // Client-portal uploads: private R2 bucket, served only through
+  // /api/portal/files/[id] after a Clerk ownership check.
+  "r2_buckets": [
+    { "binding": "UPLOADS", "bucket_name": "feethedev-client-uploads" },
+  ],
   "observability": {
     "enabled": true,
     "head_sampling_rate": 1,
   },
   // Public runtime config. Publishable keys and URLs only - never secrets.
-  // Secrets (CLERK_SECRET_KEY, SUPABASE_SECRET_KEY, STRIPE_SECRET_KEY) are
+  // Secrets (CLERK_SECRET_KEY, STRIPE_SECRET_KEY) are
   // set with `wrangler secret put` and are not stored in this file.
   "vars": {
     "NEXT_PUBLIC_SITE_URL": "https://feethedeveloper.com",
@@ -31,10 +45,5 @@
     "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY": "pk_live_Y2xlcmsuZmVldGhlZGV2ZWxvcGVyLmNvbSQ",
     "NEXT_PUBLIC_CLERK_SIGN_IN_URL": "/sign-in",
     "NEXT_PUBLIC_CLERK_SIGN_UP_URL": "/sign-up",
-    "NEXT_PUBLIC_SUPABASE_URL": "https://dtwgakrkcdksghsyykqb.supabase.co",
-    "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_4fK-mzNhJo-4cJZX3Ud5Kw_5ZTz3xVM",
-    "SUPABASE_URL": "https://dtwgakrkcdksghsyykqb.supabase.co",
-    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_4fK-mzNhJo-4cJZX3Ud5Kw_5ZTz3xVM",
-    "SUPABASE_JWKS_URL": "https://dtwgakrkcdksghsyykqb.supabase.co/auth/v1/.well-known/jwks.json",
   },
 }

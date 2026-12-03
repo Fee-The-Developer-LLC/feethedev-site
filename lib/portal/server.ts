@@ -2,16 +2,16 @@ import 'server-only';
 
 import { currentUser } from '@clerk/nextjs/server';
 
-import { getSupabaseAdmin } from '@/lib/supabase/server';
+import { getDb, getUploadsBucket, nowIso, placeholders } from '@/lib/db';
 import type {
   PortalChangeRequestRow,
   PortalClientRow,
   PortalFileRow,
   PortalProjectRow,
   PortalUpdateRow,
-} from '@/lib/supabase/types';
+} from '@/lib/db/types';
 
-import { ALLOWED_UPLOADS, PORTAL_BUCKET, PORTAL_LIMITS } from './shared';
+import { ALLOWED_UPLOADS, PORTAL_LIMITS } from './shared';
 
 /**
  * Studio accounts that can manage every client. Set PORTAL_ADMIN_EMAILS as a
@@ -65,104 +65,103 @@ export async function getPortalViewer(): Promise<PortalViewer | null> {
     client: null,
   };
 
-  const db = getSupabaseAdmin();
+  const db = getDb();
   if (!db || verifiedEmails.length === 0) return viewer;
 
-  const { data, error } = await db
-    .from('portal_clients')
-    .select('*')
-    .in('email', verifiedEmails)
-    .eq('active', true)
-    .limit(1)
-    .maybeSingle();
-
-  if (error) {
-    console.error('[portal] client lookup failed', error.message);
+  let row: (Omit<PortalClientRow, 'active'> & { active: number }) | null;
+  try {
+    row = await db
+      .prepare(
+        `select * from portal_clients
+         where email in (${placeholders(verifiedEmails.length)}) and active = 1
+         limit 1`,
+      )
+      .bind(...verifiedEmails)
+      .first();
+  } catch (error) {
+    console.error('[portal] client lookup failed', error);
     return viewer;
   }
-  if (!data) return viewer;
+  if (!row) return viewer;
 
   // Record which Clerk account claimed the record, for the audit trail.
-  if (data.clerk_user_id !== user.id) {
+  if (row.clerk_user_id !== user.id) {
     await db
-      .from('portal_clients')
-      .update({ clerk_user_id: user.id, updated_at: new Date().toISOString() })
-      .eq('id', data.id);
+      .prepare(
+        'update portal_clients set clerk_user_id = ?, updated_at = ? where id = ?',
+      )
+      .bind(user.id, nowIso(), row.id)
+      .run();
   }
 
-  viewer.client = { ...data, clerk_user_id: user.id };
+  viewer.client = { ...row, active: row.active === 1, clerk_user_id: user.id };
   return viewer;
 }
 
-async function signFiles(files: PortalFileRow[]): Promise<PortalFileView[]> {
-  const db = getSupabaseAdmin();
-  if (!db || files.length === 0) {
-    return files.map((file) => ({ ...file, downloadUrl: null }));
-  }
-
-  const { data } = await db.storage.from(PORTAL_BUCKET).createSignedUrls(
-    files.map((file) => file.storage_path),
-    60 * 30,
-  );
-
-  const urls = new Map(
-    (data ?? []).map((entry) => [entry.path, entry.signedUrl ?? null]),
-  );
+/** Files are served through the authorized route, never a public URL. */
+function withDownloadUrls(files: PortalFileRow[]): PortalFileView[] {
   return files.map((file) => ({
     ...file,
-    downloadUrl: urls.get(file.storage_path) ?? null,
+    downloadUrl: `/api/portal/files/${file.id}`,
   }));
 }
 
 export async function loadClientWorkspace(
   clientId: string,
 ): Promise<ClientWorkspace | null> {
-  const db = getSupabaseAdmin();
+  const db = getDb();
   if (!db) return null;
 
-  const { data: projects, error } = await db
-    .from('portal_projects')
-    .select('*')
-    .eq('client_id', clientId)
-    .order('created_at', { ascending: true });
+  try {
+    const projects = (
+      await db
+        .prepare(
+          'select * from portal_projects where client_id = ? order by created_at asc',
+        )
+        .bind(clientId)
+        .all<PortalProjectRow>()
+    ).results;
 
-  if (error) {
-    console.error('[portal] project load failed', error.message);
+    if (projects.length === 0) {
+      return { projects: [], updates: [], requests: [], files: [] };
+    }
+
+    const ids = projects.map((project) => project.id);
+    const [updates, requests, files] = await Promise.all([
+      db
+        .prepare(
+          `select * from portal_updates
+           where project_id in (${placeholders(ids.length)})
+           order by created_at desc limit 50`,
+        )
+        .bind(...ids)
+        .all<PortalUpdateRow>(),
+      db
+        .prepare(
+          `select * from portal_change_requests
+           where client_id = ? order by created_at desc limit 100`,
+        )
+        .bind(clientId)
+        .all<PortalChangeRequestRow>(),
+      db
+        .prepare(
+          `select * from portal_files
+           where client_id = ? order by created_at desc limit 100`,
+        )
+        .bind(clientId)
+        .all<PortalFileRow>(),
+    ]);
+
+    return {
+      projects,
+      updates: updates.results,
+      requests: requests.results,
+      files: withDownloadUrls(files.results),
+    };
+  } catch (error) {
+    console.error('[portal] workspace load failed', error);
     return null;
   }
-
-  const projectIds = (projects ?? []).map((project) => project.id);
-  if (projectIds.length === 0) {
-    return { projects: [], updates: [], requests: [], files: [] };
-  }
-
-  const [updates, requests, files] = await Promise.all([
-    db
-      .from('portal_updates')
-      .select('*')
-      .in('project_id', projectIds)
-      .order('created_at', { ascending: false })
-      .limit(50),
-    db
-      .from('portal_change_requests')
-      .select('*')
-      .eq('client_id', clientId)
-      .order('created_at', { ascending: false })
-      .limit(100),
-    db
-      .from('portal_files')
-      .select('*')
-      .eq('client_id', clientId)
-      .order('created_at', { ascending: false })
-      .limit(100),
-  ]);
-
-  return {
-    projects: projects ?? [],
-    updates: updates.data ?? [],
-    requests: requests.data ?? [],
-    files: await signFiles(files.data ?? []),
-  };
 }
 
 export type AdminOverview = {
@@ -173,35 +172,39 @@ export type AdminOverview = {
 };
 
 export async function loadAdminOverview(): Promise<AdminOverview | null> {
-  const db = getSupabaseAdmin();
+  const db = getDb();
   if (!db) return null;
 
-  const [clients, projects, requests, files] = await Promise.all([
-    db.from('portal_clients').select('*').order('created_at'),
-    db.from('portal_projects').select('*').order('created_at'),
-    db
-      .from('portal_change_requests')
-      .select('*')
-      .order('created_at', { ascending: false })
-      .limit(200),
-    db
-      .from('portal_files')
-      .select('*')
-      .order('created_at', { ascending: false })
-      .limit(100),
-  ]);
+  try {
+    const [clients, projects, requests, files] = await Promise.all([
+      db
+        .prepare('select * from portal_clients order by created_at')
+        .all<Omit<PortalClientRow, 'active'> & { active: number }>(),
+      db
+        .prepare('select * from portal_projects order by created_at')
+        .all<PortalProjectRow>(),
+      db
+        .prepare(
+          'select * from portal_change_requests order by created_at desc limit 200',
+        )
+        .all<PortalChangeRequestRow>(),
+      db
+        .prepare(
+          'select * from portal_files order by created_at desc limit 100',
+        )
+        .all<PortalFileRow>(),
+    ]);
 
-  if (clients.error) {
-    console.error('[portal] admin load failed', clients.error.message);
+    return {
+      clients: clients.results.map((c) => ({ ...c, active: c.active === 1 })),
+      projects: projects.results,
+      requests: requests.results,
+      files: withDownloadUrls(files.results),
+    };
+  } catch (error) {
+    console.error('[portal] admin load failed', error);
     return null;
   }
-
-  return {
-    clients: clients.data ?? [],
-    projects: projects.data ?? [],
-    requests: requests.data ?? [],
-    files: await signFiles(files.data ?? []),
-  };
 }
 
 /** Pulls real File entries out of a form field, ignoring empty pickers. */
@@ -243,8 +246,8 @@ function safeName(name: string): string {
 }
 
 /**
- * Stores already-validated files in the private bucket and records them.
- * Returns how many were stored.
+ * Stores already-validated files in the private R2 bucket and records them in
+ * D1. Returns how many were stored.
  */
 export async function storeUploads(
   files: File[],
@@ -256,37 +259,51 @@ export async function storeUploads(
     uploadedBy: 'client' | 'studio';
   },
 ): Promise<number> {
-  const db = getSupabaseAdmin();
-  if (!db) throw new Error('storage_unavailable');
+  const db = getDb();
+  const bucket = getUploadsBucket();
+  if (!db || !bucket) throw new Error('storage_unavailable');
 
   let stored = 0;
   for (const file of files) {
     const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
     const contentType = ALLOWED_UPLOADS[ext];
-    const path = `${context.clientId}/${context.projectId}/${crypto.randomUUID()}-${safeName(file.name)}`;
+    const id = crypto.randomUUID();
+    const path = `${context.clientId}/${context.projectId}/${id}-${safeName(file.name)}`;
 
-    const upload = await db.storage
-      .from(PORTAL_BUCKET)
-      .upload(path, file, { contentType, upsert: false });
-    if (upload.error) {
-      console.error('[portal] upload failed', upload.error.message);
+    try {
+      await bucket.put(path, await file.arrayBuffer(), {
+        httpMetadata: { contentType },
+      });
+    } catch (error) {
+      console.error('[portal] upload failed', error);
       throw new Error('upload_failed');
     }
 
-    const { error } = await db.from('portal_files').insert({
-      project_id: context.projectId,
-      client_id: context.clientId,
-      change_request_id: context.changeRequestId ?? null,
-      storage_path: path,
-      file_name: file.name.slice(0, 200),
-      content_type: contentType,
-      size_bytes: file.size,
-      note: context.note ?? null,
-      uploaded_by: context.uploadedBy,
-    });
-    if (error) {
-      await db.storage.from(PORTAL_BUCKET).remove([path]);
-      console.error('[portal] file record failed', error.message);
+    try {
+      await db
+        .prepare(
+          `insert into portal_files
+            (id, project_id, client_id, change_request_id, storage_path,
+             file_name, content_type, size_bytes, note, uploaded_by, created_at)
+           values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .bind(
+          id,
+          context.projectId,
+          context.clientId,
+          context.changeRequestId ?? null,
+          path,
+          file.name.slice(0, 200),
+          contentType,
+          file.size,
+          context.note ?? null,
+          context.uploadedBy,
+          nowIso(),
+        )
+        .run();
+    } catch (error) {
+      await bucket.delete(path);
+      console.error('[portal] file record failed', error);
       throw new Error('upload_failed');
     }
     stored += 1;
