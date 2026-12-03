@@ -41,9 +41,9 @@ secrets are no longer read and can be deleted with `wrangler secret delete`.
 
 `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` is a build-time value, not a Worker
 secret or var. `components/EmbeddedStripeCheckout.tsx` reads it in the browser,
-so Next.js inlines it during `next build`; it must be in `.env.local` (or the
-CI build environment) on the machine that builds. Adding it to `wrangler.jsonc`
-`vars` alone does nothing for the client bundle. Without it, `/checkout/[slug]`
+so Next.js inlines it during `next build`; it must be in `.env.local` locally,
+or in the Workers Builds build variables (see [Build](#build)). Adding it to
+`wrangler.jsonc` `vars` alone does nothing for the client bundle. Without it, `/checkout/[slug]`
 falls back to the Stripe-hosted Payment Link. See `.env.example` for every
 variable name.
 
@@ -53,9 +53,54 @@ they are not.
 
 ## Build
 
+### Production: Workers Builds
+
+Every push to `main` is built and deployed by Cloudflare Workers Builds, the
+Git integration on the `fee-the-developer` Worker. It is the only automatic
+deployer; there is no GitHub Actions deploy. Its settings live in the dashboard
+under **Workers & Pages → fee-the-developer → Settings → Build**:
+
+| Setting         | Value                                                  |
+| --------------- | ------------------------------------------------------ |
+| Build command   | `npx opennextjs-cloudflare build`                      |
+| Deploy command  | `npx wrangler deploy`                                  |
+| Preview command | default (`npx wrangler preview`)                       |
+| API token       | the auto-generated Workers Builds token (no D1 access) |
+
+The build command must be the OpenNext build. `npm run build` is plain
+`next build`: it succeeds, but it writes only `.next/`, so the deploy then fails
+with `The entry-point file at ".open-next/worker.js" was not found`. Do not fix
+that by pointing the `build` script in `package.json` at OpenNext: OpenNext runs
+`npm run build` itself, so the build would call itself.
+
+**Build variables and secrets** (the build section of the same page, not the
+Worker's runtime variables). Next.js reads these during the build and bakes
+them into the output, so they must be set here as well as at runtime:
+
+| Name                                 | Kind     |
+| ------------------------------------ | -------- |
+| `CLERK_SECRET_KEY`                   | secret   |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`  | variable |
+| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | variable |
+| `NEXT_PUBLIC_SITE_URL`               | variable |
+| `NEXT_PUBLIC_BOOKING_URL`            | variable |
+| `NEXT_PUBLIC_GA_MEASUREMENT_ID`      | variable |
+
+Without the Clerk pair, pages prerendered during the build come out without
+Clerk sign-in. Without the Stripe key, `/checkout/[slug]` falls back to the
+Payment Link. Neither shows up as a build failure.
+
+Workers Builds does not run D1 migrations (its token has no D1 permission).
+Apply them before merging the PR that needs them; see
+[Data and files](#data-and-files-cloudflare-d1--r2).
+
+### Manual deploy
+
 ```bash
 npm run deploy    # opennextjs-cloudflare build && opennextjs-cloudflare deploy
 ```
+
+A manual deploy is overwritten by the next push to `main`.
 
 ### Windows caveat
 
@@ -74,7 +119,8 @@ Prefer WSL or Linux CI for a clean single-command build.
 
 `wrangler.jsonc` deliberately has no `build.command`. `npm run deploy` already
 runs the OpenNext build, so a custom build command there makes `wrangler deploy`
-re-enter that build.
+re-enter that build. Workers Builds ignores it anyway and uses the dashboard
+build command.
 
 ## Local verification
 
@@ -100,8 +146,12 @@ which checks the Clerk session. Auth is Clerk. There are no database
 credentials: access is by Worker binding only.
 
 - Schema and seed: `migrations/` (`0001_init.sql`, `0002_seed_service_catalog.sql`).
-- Apply: `npm run db:migrate:remote` (the deploy workflow runs it before
-  `npm run deploy`; the API token needs D1 Edit).
+- Apply: deploys do not run migrations. Apply a new one before merging the PR
+  that needs it, because the merge deploys at once. Either run
+  `npm run db:migrate:remote` from a machine logged in with `wrangler login`,
+  or run the **D1 migrations** GitHub Actions workflow by hand from the PR
+  branch (its `CLOUDFLARE_API_TOKEN` secret needs D1 Edit). Check what is
+  pending with `npx wrangler d1 migrations list DB --remote`.
 - Local: `npm run db:migrate:local`, then `npm run preview`.
 - Catalog changes: edit `lib/pricing-catalog.json`, then
   `npm run pricing:sql -- migrations/<next>_service_catalog_<name>.sql`.
