@@ -1,3 +1,8 @@
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
 /** @type {import('next').NextConfig} */
 const securityHeaders = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
@@ -18,6 +23,10 @@ const securityHeaders = [
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // Pin the trace root: a stray package-lock.json two levels up (OneDrive/.../GitHub)
+  // otherwise makes Next infer that as the workspace root, which nests the OpenNext
+  // standalone output path and breaks `opennextjs-cloudflare build`.
+  outputFileTracingRoot: __dirname,
   experimental: {
     // Client portal uploads go through server actions (25 MB per upload).
     serverActions: { bodySizeLimit: '26mb' },
