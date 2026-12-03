@@ -9,8 +9,8 @@ import {
   storeUploads,
 } from '@/lib/portal/server';
 import { PORTAL_LIMITS, type ActionResult } from '@/lib/portal/shared';
-import { getSupabaseAdmin } from '@/lib/supabase/server';
-import type { PortalPriority } from '@/lib/supabase/types';
+import { getDb, nowIso } from '@/lib/db';
+import type { PortalPriority } from '@/lib/db/types';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PRIORITIES: PortalPriority[] = ['low', 'normal', 'high', 'urgent'];
@@ -26,17 +26,15 @@ async function authorizeProject(projectId: string) {
   if (!viewer?.client) return null;
   if (!UUID.test(projectId)) return null;
 
-  const db = getSupabaseAdmin();
+  const db = getDb();
   if (!db) return null;
 
-  const { data } = await db
-    .from('portal_projects')
-    .select('id, client_id')
-    .eq('id', projectId)
-    .eq('client_id', viewer.client.id)
-    .maybeSingle();
+  const row = await db
+    .prepare('select id from portal_projects where id = ? and client_id = ?')
+    .bind(projectId, viewer.client.id)
+    .first();
 
-  return data ? { viewer, client: viewer.client, db, projectId } : null;
+  return row ? { viewer, client: viewer.client, db, projectId } : null;
 }
 
 export async function submitChangeRequest(
@@ -84,34 +82,44 @@ export async function submitChangeRequest(
   if (fileError)
     return { ok: false, message: fileError, fields: ['attachments'] };
 
-  const { data: inserted, error } = await access.db
-    .from('portal_change_requests')
-    .upsert(
-      {
-        submission_id: submissionId,
-        project_id: access.projectId,
-        client_id: access.client.id,
+  const requestId = crypto.randomUUID();
+  const now = nowIso();
+  let isNew = false;
+  try {
+    // A repeated submission_id (double submit) inserts nothing; any other
+    // constraint failure throws and is reported to the client.
+    const result = await access.db
+      .prepare(
+        `insert into portal_change_requests
+          (id, submission_id, project_id, client_id, title, details, page_url,
+           priority, created_by_clerk_user_id, created_at, updated_at)
+         values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         on conflict (submission_id) do nothing`,
+      )
+      .bind(
+        requestId,
+        submissionId,
+        access.projectId,
+        access.client.id,
         title,
         details,
-        page_url: pageUrl || null,
+        pageUrl || null,
         priority,
-        created_by_clerk_user_id: access.viewer.userId,
-      },
-      { onConflict: 'submission_id', ignoreDuplicates: true },
-    )
-    .select('id');
-
-  if (error) {
-    console.error('[portal] change request failed', error.message);
+        access.viewer.userId,
+        now,
+        now,
+      )
+      .run();
+    isNew = (result.meta.changes ?? 0) > 0;
+  } catch (error) {
+    console.error('[portal] change request failed', error);
     return {
       ok: false,
       message: 'We could not save that request. Try again in a minute.',
     };
   }
 
-  // An empty result means this submission was already saved (double submit).
-  const requestId = inserted?.[0]?.id;
-  if (requestId && files.length > 0) {
+  if (isNew && files.length > 0) {
     try {
       await storeUploads(files, {
         clientId: access.client.id,

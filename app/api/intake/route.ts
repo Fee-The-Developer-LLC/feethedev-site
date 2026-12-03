@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server';
+import { getDb, nowIso } from '@/lib/db';
 import { INTAKE_LIMITS, validateIntake } from '@/lib/intake';
 import { siteConfig } from '@/lib/site-config';
 
-// Persists /start project intakes to Supabase `public.project_intakes`.
-// The service key stays server-side; the table denies anon/authenticated access.
+// Persists /start project intakes to Cloudflare D1 `project_intakes`.
+// The table is reachable only through the Worker's DB binding.
 // Any failure returns a non-2xx status so the form falls back to email.
 
 function json(body: Record<string, unknown>, status: number) {
@@ -72,47 +73,40 @@ export async function POST(request: Request) {
   }
   if (!result.ok) return json({ error: 'invalid', fields: result.errors }, 400);
 
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SECRET_KEY;
-  if (!supabaseUrl || !serviceKey) {
-    return json({ error: 'intake_unavailable' }, 503);
-  }
+  const db = getDb();
+  if (!db) return json({ error: 'intake_unavailable' }, 503);
 
   const { intake } = result;
-  let response: Response;
   try {
-    response = await fetch(
-      `${supabaseUrl.replace(/\/$/, '')}/rest/v1/project_intakes?on_conflict=submission_id`,
-      {
-        method: 'POST',
-        headers: {
-          apikey: serviceKey,
-          'Content-Type': 'application/json',
-          // Retries with the same submission_id are ignored, not duplicated.
-          Prefer: 'resolution=ignore-duplicates,return=minimal',
-        },
-        body: JSON.stringify({
-          submission_id: intake.submissionId,
-          name: intake.name,
-          email: intake.email,
-          company: intake.company,
-          service: intake.service,
-          budget_range: intake.budget,
-          timeline: intake.timeline,
-          goals: intake.goals,
-          source: intakeSource(intake),
-          user_agent: request.headers.get('user-agent')?.slice(0, 300) ?? null,
-        }),
-        signal: AbortSignal.timeout(8000),
-      },
-    );
-  } catch {
-    console.error('intake_store_unreachable');
-    return json({ error: 'intake_unavailable' }, 502);
-  }
-
-  if (!response.ok) {
-    console.error('intake_store_rejected', response.status);
+    const now = nowIso();
+    // Retries with the same submission_id are ignored, not duplicated. Other
+    // constraint failures throw so the form falls back to email.
+    await db
+      .prepare(
+        `insert into project_intakes
+          (id, submission_id, name, email, company, service, budget_range,
+           timeline, goals, source, user_agent, created_at, updated_at)
+         values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         on conflict (submission_id) do nothing`,
+      )
+      .bind(
+        crypto.randomUUID(),
+        intake.submissionId,
+        intake.name,
+        intake.email,
+        intake.company,
+        intake.service,
+        intake.budget,
+        intake.timeline,
+        intake.goals,
+        intakeSource(intake),
+        request.headers.get('user-agent')?.slice(0, 300) ?? null,
+        now,
+        now,
+      )
+      .run();
+  } catch (error) {
+    console.error('intake_store_failed', error);
     return json({ error: 'intake_unavailable' }, 502);
   }
 

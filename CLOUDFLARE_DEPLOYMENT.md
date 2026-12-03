@@ -26,8 +26,7 @@ Check what the current token holds with `npx wrangler whoami`.
 ## Configuration split
 
 `wrangler.jsonc` → `vars` holds only values that are safe to commit: the site
-and booking URLs, the Clerk publishable key, and the Supabase project URL plus
-publishable key.
+and booking URLs and the Clerk publishable key.
 
 Secrets are never committed. Push them from `.env.local` with:
 
@@ -36,7 +35,7 @@ npm run cf:secrets            # dry run, prints names and lengths
 node scripts/set-cloudflare-secrets.mjs --apply
 ```
 
-That covers `CLERK_SECRET_KEY`, `SUPABASE_SECRET_KEY`, and `STRIPE_SECRET_KEY`.
+That covers `CLERK_SECRET_KEY` and `STRIPE_SECRET_KEY`.
 The merch store was removed on 2026-11-08; the `MERCH_*_STRIPE_LINK` Worker
 secrets are no longer read and can be deleted with `wrangler secret delete`.
 
@@ -89,16 +88,27 @@ runtime and is the production-parity check. Verified routes:
 - `/` returns 200
 - `/dashboard` returns 307 to `/sign-in` (Clerk middleware active)
 - `/services/<slug>` pages render their Stripe checkout links
-- `/api/supabase/health` reports key wiring and `service_catalog` reachability
+- `/api/db/health` reports the D1/R2 bindings and `service_catalog` reachability
 
-## Supabase
+## Data and files (Cloudflare D1 + R2)
 
-The project is `gbsqtusozqvfxaojfflt`. The new-format keys
-(`sb_publishable_…` / `sb_secret_…`) are wired through `lib/supabase/`.
+Supabase has been removed. Client records, project intakes, the client portal
+and the service catalog live in D1 database `feethedev-db` (binding `DB`).
+Portal uploads live in the private R2 bucket `feethedev-client-uploads`
+(binding `UPLOADS`) and are downloaded only through `/api/portal/files/[id]`,
+which checks the Clerk session. Auth is Clerk. There are no database
+credentials: access is by Worker binding only.
 
-`/api/supabase/health` returns 503 until
-`supabase/migrations/20261001190207_create_fee_developer_service_catalog_20261001.sql`
-is applied to that project.
+- Schema and seed: `migrations/` (`0001_init.sql`, `0002_seed_service_catalog.sql`).
+- Apply: `npm run db:migrate:remote` (the deploy workflow runs it before
+  `npm run deploy`; the API token needs D1 Edit).
+- Local: `npm run db:migrate:local`, then `npm run preview`.
+- Catalog changes: edit `lib/pricing-catalog.json`, then
+  `npm run pricing:sql -- migrations/<next>_service_catalog_<name>.sql`.
+- Health: `/api/db/health` returns 503 until migrations are applied.
+
+Data copied from the old Supabase project, if any, must be exported and
+imported separately (see the migration PR notes).
 
 ## Domain cutover
 
@@ -127,10 +137,7 @@ Post-cutover checks:
 - `/merch` renders all four Stripe checkout links.
 - The browser console showed no warnings or errors on the checked Fee The
   Developer routes.
-- `/api/supabase/health` returns `503` because `public.service_catalog` has not
-  been created in Supabase. The response confirms that the publishable key,
-  secret key, project reference, and JWKS URL are present; this optional catalog
-  migration remains follow-up work.
+- the former Supabase health route was replaced by `/api/db/health` (D1).
 
 ## Recovery
 

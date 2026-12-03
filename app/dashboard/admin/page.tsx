@@ -52,8 +52,9 @@ export default async function PortalAdminPage() {
       <main id="main-content" className="shell min-h-screen py-16">
         <h1 className="text-3xl font-semibold text-white">Studio admin</h1>
         <p className="mt-4 text-slate-300">
-          The client portal database is not reachable. Check SUPABASE_SECRET_KEY
-          and that the client portal migration has been applied.
+          The client portal database is not reachable. Check the D1 `DB` binding
+          in wrangler.jsonc and that the migrations in /migrations have been
+          applied.
         </p>
       </main>
     );

@@ -1,9 +1,9 @@
 /**
- * Hand-maintained database types.
+ * Hand-maintained row types for the Cloudflare D1 database.
  *
- * Mirrors `supabase/migrations/20261001190207_create_fee_developer_service_catalog_20261001.sql`
- * and `supabase/migrations/20261104120000_create_client_portal.sql`.
- * Regenerate with `supabase gen types typescript` once the CLI is linked.
+ * Mirrors `migrations/0001_init.sql`. D1 stores booleans as 0/1; the query
+ * helpers in `lib/portal/server.ts` and `lib/db/service-catalog.ts` convert
+ * them back to booleans.
  */
 
 export type ServiceCatalogRow = {
@@ -15,7 +15,6 @@ export type ServiceCatalogRow = {
   currency: 'usd';
   billing_interval: 'one_time' | 'month' | 'year';
   price_qualifier: 'Starting at' | 'Flat';
-  /** Added by 20261108220000_service_catalog_pricing_v2.sql. */
   line: 'starter' | 'websites' | 'systems' | 'ai' | 'presence' | 'care' | null;
   scope_note: string;
   sort_order: number;
@@ -25,7 +24,7 @@ export type ServiceCatalogRow = {
   updated_at: string;
 };
 
-// Client portal — mirrors supabase/migrations/20261104120000_create_client_portal.sql.
+// Client portal tables (migrations/0001_init.sql).
 
 export type PortalTier = 'standard' | 'premium';
 export type PortalProjectStatus =
@@ -108,74 +107,4 @@ export type PortalFileRow = {
   note: string | null;
   uploaded_by: 'client' | 'studio';
   created_at: string;
-};
-
-type ServerManaged = 'id' | 'created_at' | 'updated_at';
-type PortalTable<Row, Required extends keyof Row> = {
-  Row: Row;
-  Insert: Pick<Row, Required> & Partial<Omit<Row, Required>>;
-  Update: Partial<Omit<Row, 'id'>>;
-  Relationships: [];
-};
-
-export type Database = {
-  public: {
-    Tables: {
-      portal_clients: PortalTable<
-        PortalClientRow,
-        Exclude<
-          keyof PortalClientRow,
-          | ServerManaged
-          | 'tenant_id'
-          | 'tier'
-          | 'active'
-          | 'clerk_user_id'
-          | 'company'
-        >
-      >;
-      portal_projects: PortalTable<PortalProjectRow, 'client_id' | 'name'>;
-      portal_updates: PortalTable<
-        PortalUpdateRow,
-        'project_id' | 'title' | 'body'
-      >;
-      portal_change_requests: PortalTable<
-        PortalChangeRequestRow,
-        | 'submission_id'
-        | 'project_id'
-        | 'client_id'
-        | 'title'
-        | 'details'
-        | 'created_by_clerk_user_id'
-      >;
-      portal_files: PortalTable<
-        PortalFileRow,
-        | 'project_id'
-        | 'client_id'
-        | 'storage_path'
-        | 'file_name'
-        | 'content_type'
-        | 'size_bytes'
-        | 'uploaded_by'
-      >;
-      service_catalog: {
-        Row: ServiceCatalogRow;
-        Insert: Omit<
-          ServiceCatalogRow,
-          'id' | 'created_at' | 'updated_at' | 'currency' | 'price_qualifier'
-        > &
-          Partial<
-            Pick<
-              ServiceCatalogRow,
-              'id' | 'currency' | 'price_qualifier' | 'active'
-            >
-          >;
-        Update: Partial<ServiceCatalogRow>;
-        Relationships: [];
-      };
-    };
-    Views: Record<never, never>;
-    Functions: Record<never, never>;
-    Enums: Record<never, never>;
-    CompositeTypes: Record<never, never>;
-  };
 };

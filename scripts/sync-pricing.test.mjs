@@ -547,15 +547,13 @@ test('a listed product missing from the account stops the sync before any write'
   assert.equal(stripe.writes, 0);
 });
 
-test('the Supabase migration covers every catalog item', () => {
+test('the D1 migration covers every catalog item', () => {
   const catalog = loadCatalog();
   const sql = catalogToSql(catalog);
   for (const item of catalog.items)
     assert.ok(sql.includes(`'${item.slug}'`), item.slug);
-  assert.match(
-    sql,
-    /check \(billing_interval in \('one_time', 'month', 'year'\)\)/,
-  );
+  assert.match(sql, /on conflict \(slug\) do update/);
+  assert.doesNotMatch(sql, /public\./);
 });
 
 test('campaign briefs use catalog prices, discounts and payment options', () => {

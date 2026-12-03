@@ -3,7 +3,7 @@ import pricingCatalog from './pricing-catalog.json';
 
 /**
  * `lib/pricing-catalog.json` is the single source of truth for every price on
- * the site, in Stripe (`npm run pricing:sync`), and in Supabase
+ * the site, in Stripe (`npm run pricing:sync`), and in Cloudflare D1
  * (`npm run pricing:sql`). Change a price there, never in a page component.
  */
 

@@ -1,13 +1,13 @@
 import 'server-only';
 
-import { getSupabaseAdmin } from './server';
+import { getDb } from './index';
 import type { ServiceCatalogRow } from './types';
 
 /**
  * Reads the published service catalog.
  *
- * `service_catalog` has row level security enabled with no policies and is
- * revoked from `anon`/`authenticated`, so the secret-key client is required.
+ * `service_catalog` lives in Cloudflare D1 (migrations/) and is only reachable
+ * from the Worker through the DB binding.
  */
 
 export type ServiceCatalogEntry = {
@@ -52,24 +52,23 @@ function toEntry(row: ServiceCatalogRow): ServiceCatalogEntry {
 }
 
 /**
- * Returns the active catalog in display order, or an empty array when Supabase
- * is unconfigured or the query fails. Callers keep their static fallback so a
+ * Returns the active catalog in display order, or an empty array when D1 is
+ * unbound or the query fails. Callers keep their static fallback so a
  * database outage never takes a page down.
  */
 export async function getServiceCatalog(): Promise<ServiceCatalogEntry[]> {
-  const supabase = getSupabaseAdmin();
-  if (!supabase) return [];
+  const db = getDb();
+  if (!db) return [];
 
-  const { data, error } = await supabase
-    .from('service_catalog')
-    .select('*')
-    .eq('active', true)
-    .order('sort_order', { ascending: true });
-
-  if (error) {
-    console.error('[supabase] service_catalog read failed:', error.message);
+  try {
+    const { results } = await db
+      .prepare(
+        'select * from service_catalog where active = 1 order by sort_order asc',
+      )
+      .all<Omit<ServiceCatalogRow, 'active'> & { active: number }>();
+    return results.map((row) => toEntry({ ...row, active: row.active === 1 }));
+  } catch (error) {
+    console.error('[d1] service_catalog read failed:', error);
     return [];
   }
-
-  return (data ?? []).map(toEntry);
 }

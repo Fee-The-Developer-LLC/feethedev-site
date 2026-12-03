@@ -115,7 +115,10 @@ export const stackVendors: StackVendor[] = [
 export const supportingStack: { name: string; use: string }[] = [
   { name: 'Stripe', use: 'Checkout, deposits, and subscriptions' },
   { name: 'Clerk', use: 'Sign-in and the client portal' },
-  { name: 'Supabase', use: 'Client records and project data' },
+  {
+    name: 'Cloudflare D1 and R2',
+    use: 'Client records, project data, and files',
+  },
   { name: 'Next.js', use: 'The web framework behind our sites' },
 ];
 

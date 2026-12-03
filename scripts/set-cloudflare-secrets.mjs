@@ -14,11 +14,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
-const SECRETS = [
-  'CLERK_SECRET_KEY',
-  'SUPABASE_SECRET_KEY',
-  'STRIPE_SECRET_KEY',
-];
+const SECRETS = ['CLERK_SECRET_KEY', 'STRIPE_SECRET_KEY'];
 
 const apply = process.argv.includes('--apply');
 

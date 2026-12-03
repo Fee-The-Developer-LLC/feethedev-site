@@ -2,7 +2,7 @@ import { normalizePromotionCode } from '@/lib/promotions';
 
 /**
  * Project intake contract shared by the /start form and POST /api/intake.
- * Intakes persist to Supabase `public.project_intakes` (source of truth for
+ * Intakes persist to Cloudflare D1 `project_intakes` (source of truth for
  * leads, decided 2026-10-07). The email fallback stays available on failure.
  */
 
