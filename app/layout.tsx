@@ -118,9 +118,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body
-        className="font-sans"
-      >
+      <body className="font-sans">
         {hasClerkKeys ? (
           <ClerkProvider
             appearance={clerkAppearance}
