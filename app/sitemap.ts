@@ -16,7 +16,6 @@ const pages: [
   ['/stack', 0.8, 'monthly'],
   ['/switch', 0.8, 'monthly'],
   ['/start', 0.8, 'monthly'],
-  ['/net-30', 0.7, 'monthly'],
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {
