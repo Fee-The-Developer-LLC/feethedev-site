@@ -1,6 +1,5 @@
 import { ClerkProvider, Show, UserButton } from '@clerk/nextjs';
 import type { Metadata, Viewport } from 'next';
-import { Geist, Inter, Plus_Jakarta_Sans } from 'next/font/google';
 import Image from 'next/image';
 import Link from 'next/link';
 import { AuthDialogProvider, AuthTrigger } from '@/components/auth/AuthDialog';
@@ -10,27 +9,10 @@ import { SiteHeaderShell } from '@/components/SiteHeaderShell';
 import { clerkAppearance, clerkLocalization } from '@/lib/clerk-appearance';
 import { serviceCategories } from '@/lib/services';
 import { defaultOgImage, siteConfig } from '@/lib/site-config';
+import '@fontsource-variable/geist';
+import '@fontsource-variable/inter';
+import '@fontsource-variable/plus-jakarta-sans';
 import '../styles/globals.css';
-
-const inter = Inter({
-  subsets: ['latin'],
-  variable: '--font-sans',
-  display: 'swap',
-});
-
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ['latin'],
-  variable: '--font-display',
-  weight: ['600', '700', '800'],
-  display: 'swap',
-});
-
-const geist = Geist({
-  subsets: ['latin'],
-  variable: '--font-mono',
-  weight: ['500', '600'],
-  display: 'swap',
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.siteUrl),
@@ -137,7 +119,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${inter.variable} ${jakarta.variable} ${geist.variable} font-sans`}
+        className="font-sans"
       >
         {hasClerkKeys ? (
           <ClerkProvider
