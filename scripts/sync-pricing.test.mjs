@@ -57,11 +57,12 @@ const FIXTURE_PRODUCT_IDS = {
  * Team Bundle was renamed from Shop Bundle on 2026-11-22. Its live Stripe
  * products are pinned in the catalog so a slug change cannot create duplicates
  * (the sync otherwise matches products by metadata.catalog_slug). Verified
- * against the live account on 2026-11-22.
+ * against the live account on 2026-11-22; re-pinned to the Fee The Developer
+ * LLC account (acct_1TCTjGHWhC70mvOk) on 2026-12-09.
  */
 const PINNED_LIVE_PRODUCTS = {
-  'team-bundle': 'prod_Vbg7BL6WbQuj8n',
-  'team-bundle-extra-member': 'prod_Vbg7u8Ta2nbsF2',
+  'team-bundle': 'prod_VmNeGSeQ0Aoamb',
+  'team-bundle-extra-member': 'prod_VmNeJm91azGnzb',
 };
 
 const loadCatalog = () => {
