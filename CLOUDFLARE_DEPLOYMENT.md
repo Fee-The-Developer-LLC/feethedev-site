@@ -2,7 +2,7 @@
 
 This Next.js application deploys to Cloudflare Workers through the OpenNext adapter.
 
-- Worker name: `fee-the-developer`
+- Worker name: `feethedev-site` (recreated 2026-12-10; the original `fee-the-developer` Worker was deleted)
 - Account: `Fee@feethedeveloper.com's Account` (`62738e2bb751720449f1cd904f6d175f`, pinned as `account_id` in `wrangler.jsonc`)
 
 ## Authentication
@@ -56,9 +56,9 @@ they are not.
 ### Production: Workers Builds
 
 Every push to `main` is built and deployed by Cloudflare Workers Builds, the
-Git integration on the `fee-the-developer` Worker. It is the only automatic
+Git integration on the `feethedev-site` Worker. It is the only automatic
 deployer; there is no GitHub Actions deploy. Its settings live in the dashboard
-under **Workers & Pages → fee-the-developer → Settings → Build**:
+under **Workers & Pages → feethedev-site → Settings → Build**:
 
 | Setting         | Value                                                  |
 | --------------- | ------------------------------------------------------ |
