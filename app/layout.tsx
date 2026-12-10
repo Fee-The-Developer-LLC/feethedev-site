@@ -111,6 +111,13 @@ const hasClerkKeys = Boolean(
   process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY && process.env.CLERK_SECRET_KEY,
 );
 
+/**
+ * Render every page per request. The header's Clerk <Show> reads the request,
+ * so a page prerendered as static (which happens when the build environment
+ * lacks the Clerk keys but the Worker has them) throws a 500 at runtime.
+ */
+export const dynamic = 'force-dynamic';
+
 export default function RootLayout({
   children,
 }: Readonly<{
