@@ -117,6 +117,13 @@ npx wrangler deploy
 
 Prefer WSL or Linux CI for a clean single-command build.
 
+On a machine with Windows Smart App Control / Application Control enabled,
+`opennextjs-cloudflare build` fails with `ERR_DLOPEN_FAILED` ("An Application
+Control policy has blocked this file") on
+`@ast-grep/napi-win32-x64-msvc/ast-grep-napi.win32-x64-msvc.node`. There is no
+local workaround: build through Workers Builds (push to `main`) or WSL/Linux.
+`wrangler secret put` and `wrangler d1 ...` still work from Windows.
+
 `wrangler.jsonc` deliberately has no `build.command`. `npm run deploy` already
 runs the OpenNext build, so a custom build command there makes `wrangler deploy`
 re-enter that build. Workers Builds ignores it anyway and uses the dashboard
