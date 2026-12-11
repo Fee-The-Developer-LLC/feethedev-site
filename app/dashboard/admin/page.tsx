@@ -2,12 +2,18 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 
+import { MessageThread } from '@/components/portal/MessageThread';
 import {
   PortalForm,
   fieldClass,
   labelClass,
 } from '@/components/portal/PortalForm';
-import { getPortalViewer, loadAdminOverview } from '@/lib/portal/server';
+import type { PortalMessageRow } from '@/lib/db/types';
+import {
+  getPortalViewer,
+  loadAdminMessages,
+  loadAdminOverview,
+} from '@/lib/portal/server';
 import {
   PRIORITY_LABELS,
   PROJECT_STAGES,
@@ -20,7 +26,9 @@ import {
 import {
   createPortalClient,
   createPortalProject,
+  markClientMessagesRead,
   postPortalUpdate,
+  sendStudioMessage,
   updateChangeRequest,
   updatePortalProject,
   uploadStudioFiles,
@@ -46,7 +54,10 @@ export default async function PortalAdminPage() {
   if (!viewer) redirect('/sign-in?redirect_url=/dashboard/admin');
   if (!viewer.isAdmin) notFound();
 
-  const overview = await loadAdminOverview();
+  const [overview, thread] = await Promise.all([
+    loadAdminOverview(),
+    loadAdminMessages(),
+  ]);
   if (!overview) {
     return (
       <main id="main-content" className="shell min-h-screen py-16">
@@ -71,6 +82,30 @@ export default async function PortalAdminPage() {
   const openRequests = requests.filter(
     (r) => r.status !== 'done' && r.status !== 'declined',
   );
+  const projectNames = new Map(projects.map((p) => [p.id, p.name]));
+
+  // Inbox: one conversation per client, unread first, then most recent.
+  const messagesByClient = new Map<string, PortalMessageRow[]>();
+  for (const message of thread.messages) {
+    const list = messagesByClient.get(message.client_id) ?? [];
+    list.push(message);
+    messagesByClient.set(message.client_id, list);
+  }
+  const unreadFor = (clientId: string) =>
+    (messagesByClient.get(clientId) ?? []).filter(
+      (m) => m.author === 'client' && !m.read_at,
+    ).length;
+  const lastAt = (clientId: string) =>
+    messagesByClient.get(clientId)?.[0]?.created_at ?? '';
+  const inbox = clients
+    .filter((c) => c.active || messagesByClient.has(c.id))
+    .map((c) => ({ client: c, unread: unreadFor(c.id), last: lastAt(c.id) }))
+    .sort(
+      (a, b) =>
+        Number(b.unread > 0) - Number(a.unread > 0) ||
+        b.last.localeCompare(a.last),
+    );
+  const unreadTotal = inbox.reduce((sum, row) => sum + row.unread, 0);
 
   const projectSelect = (
     <label className={labelClass}>
@@ -98,7 +133,8 @@ export default async function PortalAdminPage() {
             </h1>
             <p className="mt-3 text-slate-300">
               {clients.length} clients · {projects.length} projects ·{' '}
-              {openRequests.length} open requests
+              {openRequests.length} open requests · {unreadTotal} unread
+              messages
             </p>
           </div>
           <Link
@@ -111,6 +147,131 @@ export default async function PortalAdminPage() {
       </section>
 
       <div className="shell grid gap-6 py-8 lg:grid-cols-2">
+        <section
+          id="messages"
+          aria-labelledby="messages-heading"
+          className={`${panel} scroll-mt-24 lg:col-span-2`}
+        >
+          <p className={eyebrow}>Client hub</p>
+          <h2
+            id="messages-heading"
+            className="mt-2 text-2xl font-semibold text-white"
+          >
+            Messages
+          </h2>
+          {!thread.ready ? (
+            <p className="mt-4 text-sm text-slate-400">
+              Messaging is off until migration 0003_portal_messages.sql is
+              applied to the D1 database.
+            </p>
+          ) : inbox.length === 0 ? (
+            <p className="mt-4 text-sm text-slate-400">
+              Attach a client to start a conversation.
+            </p>
+          ) : (
+            <ul className="mt-5 space-y-3">
+              {inbox.map(({ client, unread, last }) => {
+                const clientProjects = projects.filter(
+                  (p) => p.client_id === client.id,
+                );
+                return (
+                  <li key={client.id}>
+                    <details
+                      open={unread > 0}
+                      className="rounded-2xl border border-white/10 bg-black/25 p-5"
+                    >
+                      <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-3">
+                        <span className="font-semibold text-white">
+                          {client.display_name}
+                          {client.company && (
+                            <span className="font-normal text-slate-400">
+                              {' '}
+                              · {client.company}
+                            </span>
+                          )}
+                        </span>
+                        <span className="flex items-center gap-3 text-xs text-slate-400">
+                          {last
+                            ? new Date(last).toLocaleString('en-US', {
+                                timeZone: 'America/Chicago',
+                              })
+                            : 'No messages yet'}
+                          {unread > 0 && (
+                            <span className="rounded-full bg-greenglow/15 px-2.5 py-1 font-semibold text-greenglow">
+                              {unread} unread
+                            </span>
+                          )}
+                        </span>
+                      </summary>
+                      <MessageThread
+                        messages={messagesByClient.get(client.id) ?? []}
+                        viewer="studio"
+                        clientLabel={client.display_name}
+                        projectNames={projectNames}
+                        emptyText="No messages yet. Write the first one below."
+                      />
+                      <PortalForm
+                        action={sendStudioMessage}
+                        submitLabel="Send reply"
+                        compact
+                        className="mt-4"
+                      >
+                        <input
+                          type="hidden"
+                          name="clientId"
+                          value={client.id}
+                        />
+                        {clientProjects.length > 0 && (
+                          <label className={labelClass}>
+                            About
+                            <select
+                              name="projectId"
+                              defaultValue=""
+                              className={fieldClass}
+                            >
+                              <option value="">General</option>
+                              {clientProjects.map((project) => (
+                                <option key={project.id} value={project.id}>
+                                  {project.name}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                        )}
+                        <label className={labelClass}>
+                          Reply
+                          <textarea
+                            name="body"
+                            required
+                            maxLength={4000}
+                            rows={3}
+                            className={fieldClass}
+                          />
+                        </label>
+                      </PortalForm>
+                      {unread > 0 && (
+                        <PortalForm
+                          action={markClientMessagesRead}
+                          submitLabel="Mark read"
+                          busyLabel="Saving…"
+                          compact
+                          className="mt-3"
+                        >
+                          <input
+                            type="hidden"
+                            name="clientId"
+                            value={client.id}
+                          />
+                        </PortalForm>
+                      )}
+                    </details>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+
         <section
           aria-labelledby="queue-heading"
           className={`${panel} lg:col-span-2`}

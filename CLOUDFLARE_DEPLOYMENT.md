@@ -152,7 +152,8 @@ Portal uploads live in the private R2 bucket `feethedev-client-uploads`
 which checks the Clerk session. Auth is Clerk. There are no database
 credentials: access is by Worker binding only.
 
-- Schema and seed: `migrations/` (`0001_init.sql`, `0002_seed_service_catalog.sql`).
+- Schema and seed: `migrations/` (`0001_init.sql`, `0002_seed_service_catalog.sql`,
+  `0003_portal_messages.sql`).
 - Apply: deploys do not run migrations. Apply a new one before merging the PR
   that needs it, because the merge deploys at once. Either run
   `npm run db:migrate:remote` from a machine logged in with `wrangler login`,

@@ -7,7 +7,12 @@ import {
   ClientWorkspaceView,
 } from '@/components/portal/ClientWorkspaceView';
 import { Card } from '@/components/ui';
-import { getPortalViewer, loadClientWorkspace } from '@/lib/portal/server';
+import {
+  getPortalViewer,
+  loadClientMessages,
+  loadClientWorkspace,
+  markMessagesRead,
+} from '@/lib/portal/server';
 import { siteConfig } from '@/lib/site-config';
 
 export const metadata: Metadata = {
@@ -28,13 +33,23 @@ export default async function DashboardPage() {
   if (!viewer) redirect('/sign-in?redirect_url=/dashboard');
 
   if (viewer.client) {
-    const workspace = await loadClientWorkspace(viewer.client.id);
+    const clientId = viewer.client.id;
+    const [workspace, thread] = await Promise.all([
+      loadClientWorkspace(clientId),
+      loadClientMessages(clientId),
+    ]);
     if (workspace) {
+      // The rows above keep their unread state, so this visit still shows
+      // the studio's new messages as new; the next visit will not.
+      if (thread.messages.some((m) => m.author === 'studio' && !m.read_at)) {
+        await markMessagesRead(clientId, 'studio');
+      }
       return (
         <ClientWorkspaceView
           client={viewer.client}
           firstName={viewer.firstName}
           workspace={workspace}
+          thread={thread}
           isAdmin={viewer.isAdmin}
         />
       );

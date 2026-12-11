@@ -7,6 +7,7 @@ import type {
   PortalChangeRequestRow,
   PortalClientRow,
   PortalFileRow,
+  PortalMessageRow,
   PortalProjectRow,
   PortalUpdateRow,
 } from '@/lib/db/types';
@@ -204,6 +205,79 @@ export async function loadAdminOverview(): Promise<AdminOverview | null> {
   } catch (error) {
     console.error('[portal] admin load failed', error);
     return null;
+  }
+}
+
+/**
+ * A conversation, newest message first (the UI reverses it). `ready` is false
+ * when the messages table is not there yet (migration 0003 not applied), so
+ * the rest of the portal keeps working and the panel says messaging is off.
+ */
+export type PortalThread = {
+  ready: boolean;
+  messages: PortalMessageRow[];
+};
+
+const threadOff: PortalThread = { ready: false, messages: [] };
+
+/** One client's messages, scoped by the client id from the Clerk session. */
+export async function loadClientMessages(
+  clientId: string,
+): Promise<PortalThread> {
+  const db = getDb();
+  if (!db) return threadOff;
+
+  try {
+    const { results } = await db
+      .prepare(
+        `select * from portal_messages
+         where client_id = ? order by created_at desc limit 200`,
+      )
+      .bind(clientId)
+      .all<PortalMessageRow>();
+    return { ready: true, messages: results };
+  } catch (error) {
+    console.error('[portal] messages load failed', error);
+    return threadOff;
+  }
+}
+
+/** Every client's recent messages, for the studio inbox. */
+export async function loadAdminMessages(): Promise<PortalThread> {
+  const db = getDb();
+  if (!db) return threadOff;
+
+  try {
+    const { results } = await db
+      .prepare(
+        'select * from portal_messages order by created_at desc limit 1000',
+      )
+      .all<PortalMessageRow>();
+    return { ready: true, messages: results };
+  } catch (error) {
+    console.error('[portal] admin messages load failed', error);
+    return threadOff;
+  }
+}
+
+/** Marks one side's unread messages to the other side as read. */
+export async function markMessagesRead(
+  clientId: string,
+  author: 'client' | 'studio',
+): Promise<void> {
+  const db = getDb();
+  if (!db) return;
+
+  try {
+    await db
+      .prepare(
+        `update portal_messages set read_at = ?
+         where client_id = ? and author = ? and read_at is null`,
+      )
+      .bind(nowIso(), clientId, author)
+      .run();
+  } catch (error) {
+    console.error('[portal] mark read failed', error);
   }
 }
 

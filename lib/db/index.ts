@@ -8,6 +8,9 @@ import { getCloudflareContext } from '@opennextjs/cloudflare';
  * `DB`      D1 database `feethedev-db` (see migrations/ and wrangler.jsonc).
  * `UPLOADS` R2 bucket for client-portal files (private; served only through
  *           /api/portal/files/[id] after a Clerk ownership check).
+ * `PORTAL_EMAIL` optional Cloudflare Email Service `send_email` binding used
+ *           to tell the studio about new client messages. Not bound in
+ *           wrangler.jsonc yet; every caller works without it.
  *
  * The interfaces below are the minimal surface this repo calls, so the app
  * does not need the full @cloudflare/workers-types package in its DOM build.
@@ -49,7 +52,25 @@ export interface R2Bucket {
   delete(keys: string | string[]): Promise<void>;
 }
 
-type Bindings = { DB?: D1Database; UPLOADS?: R2Bucket };
+/** Structured `send()` of a Cloudflare Email Service `send_email` binding. */
+export interface SendEmailBinding {
+  send(message: {
+    from: string | { email: string; name: string };
+    to: string | string[];
+    subject: string;
+    text?: string;
+    html?: string;
+    replyTo?: string;
+  }): Promise<{ messageId: string }>;
+}
+
+type Bindings = {
+  DB?: D1Database;
+  UPLOADS?: R2Bucket;
+  PORTAL_EMAIL?: SendEmailBinding;
+  PORTAL_NOTIFY_TO?: string;
+  PORTAL_NOTIFY_FROM?: string;
+};
 
 function bindings(): Bindings {
   try {
@@ -68,6 +89,25 @@ export function getDb(): D1Database | null {
 /** R2 uploads bucket, or `null` until R2 is enabled and bound. */
 export function getUploadsBucket(): R2Bucket | null {
   return bindings().UPLOADS ?? null;
+}
+
+export type PortalMailer = {
+  binding: SendEmailBinding;
+  from: string;
+  to: string;
+};
+
+/**
+ * Email sender for portal notifications, or `null` until the PORTAL_EMAIL
+ * binding, the PORTAL_NOTIFY_FROM sender and the PORTAL_NOTIFY_TO recipient
+ * (a Worker secret, never in code) are all configured.
+ */
+export function getPortalMailer(): PortalMailer | null {
+  const env = bindings();
+  const from = env.PORTAL_NOTIFY_FROM ?? process.env.PORTAL_NOTIFY_FROM ?? '';
+  const to = env.PORTAL_NOTIFY_TO ?? process.env.PORTAL_NOTIFY_TO ?? '';
+  if (!env.PORTAL_EMAIL || !from.trim() || !to.trim()) return null;
+  return { binding: env.PORTAL_EMAIL, from: from.trim(), to: to.trim() };
 }
 
 /** `?, ?, ?` placeholder list for an IN clause. */
