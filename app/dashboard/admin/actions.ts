@@ -9,7 +9,12 @@ import {
   readUploads,
   storeUploads,
 } from '@/lib/portal/server';
-import { PORTAL_LIMITS, type ActionResult } from '@/lib/portal/shared';
+import {
+  PORTAL_LIMITS,
+  SITE_TAG_PATTERN,
+  normalizeDriveFolderUrl,
+  type ActionResult,
+} from '@/lib/portal/shared';
 import { getDb, nowIso } from '@/lib/db';
 import type {
   PortalProjectStatus,
@@ -49,6 +54,55 @@ async function requireAdmin() {
   if (!viewer?.isAdmin || !db) return null;
   return db;
 }
+
+/**
+ * Reads the optional analytics site tag and Drive folder fields. Returns an
+ * error message, or the cleaned values (null when left blank).
+ */
+function siteLinks(
+  form: FormData,
+): { error: string } | { siteTag: string | null; driveUrl: string | null } {
+  const siteTag = text(form, 'analyticsSiteTag', 64).toLowerCase() || null;
+  const driveRaw = text(form, 'driveFolderUrl', 500);
+  if (siteTag && !SITE_TAG_PATTERN.test(siteTag)) {
+    return {
+      error:
+        'The analytics site tag is the 32-character code from Cloudflare Web Analytics.',
+    };
+  }
+  const driveUrl = driveRaw ? normalizeDriveFolderUrl(driveRaw) : null;
+  if (driveRaw && !driveUrl) {
+    return {
+      error:
+        'Paste a Google Drive folder link (drive.google.com/drive/folders/…).',
+    };
+  }
+  return { siteTag, driveUrl };
+}
+
+/** Saves the 0004 columns; false when that migration is not applied yet. */
+async function saveSiteLinks(
+  db: NonNullable<ReturnType<typeof getDb>>,
+  projectId: string,
+  links: { siteTag: string | null; driveUrl: string | null },
+): Promise<boolean> {
+  try {
+    await db
+      .prepare(
+        `update portal_projects set analytics_site_tag = ?, drive_folder_url = ?,
+           updated_at = ? where id = ?`,
+      )
+      .bind(links.siteTag, links.driveUrl, nowIso(), projectId)
+      .run();
+    return true;
+  } catch (error) {
+    console.error('[portal] site links update failed', error);
+    return false;
+  }
+}
+
+const linksPending =
+  ' Analytics and Drive links need database update 0004 before they save.';
 
 const denied: ActionResult = { ok: false, message: 'Studio access required.' };
 const failed = (message: string): ActionResult => ({ ok: false, message });
@@ -115,7 +169,10 @@ export async function createPortalProject(
     return failed('The site link must start with https://');
   }
   if (!STATUSES.includes(status)) return failed('Pick a stage.');
+  const links = siteLinks(form);
+  if ('error' in links) return failed(links.error);
 
+  const projectId = crypto.randomUUID();
   const now = nowIso();
   try {
     await db
@@ -124,20 +181,16 @@ export async function createPortalProject(
           (id, client_id, name, site_url, status, summary, created_at, updated_at)
          values (?, ?, ?, ?, ?, ?, ?, ?)`,
       )
-      .bind(
-        crypto.randomUUID(),
-        clientId,
-        name,
-        siteUrl,
-        status,
-        summary,
-        now,
-        now,
-      )
+      .bind(projectId, clientId, name, siteUrl, status, summary, now, now)
       .run();
   } catch (error) {
     console.error('[portal] create project failed', error);
     return failed('Could not create the project.');
+  }
+  if (links.siteTag || links.driveUrl) {
+    if (!(await saveSiteLinks(db, projectId, links))) {
+      return done(`Project “${name}” created.${linksPending}`);
+    }
   }
   return done(`Project “${name}” created.`);
 }
@@ -160,6 +213,8 @@ export async function updatePortalProject(
     return failed('The site link must start with https://');
   }
   if (due && !/^\d{4}-\d{2}-\d{2}$/.test(due)) return failed('Invalid date.');
+  const links = siteLinks(form);
+  if ('error' in links) return failed(links.error);
 
   try {
     await db
@@ -172,6 +227,12 @@ export async function updatePortalProject(
   } catch (error) {
     console.error('[portal] update project failed', error);
     return failed('Could not update the project.');
+  }
+  if (!(await saveSiteLinks(db, projectId, links))) {
+    // Before 0004 is applied, blank fields are fine and say nothing.
+    if (links.siteTag || links.driveUrl) {
+      return done(`Project updated.${linksPending}`);
+    }
   }
   return done('Project updated.');
 }

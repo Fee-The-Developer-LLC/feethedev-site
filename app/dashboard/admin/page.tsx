@@ -504,7 +504,7 @@ export default async function PortalAdminPage() {
             id="projects-heading"
             className="mt-2 text-2xl font-semibold text-white"
           >
-            Stage, site link, and next milestone
+            Stage, site, analytics, Drive, and next milestone
           </h2>
           <ul className="mt-5 grid gap-4 md:grid-cols-2">
             {projects.map((project) => (
@@ -545,6 +545,27 @@ export default async function PortalAdminPage() {
                       type="url"
                       defaultValue={project.site_url ?? ''}
                       placeholder="https://"
+                      className={fieldClass}
+                    />
+                  </label>
+                  <label className={labelClass}>
+                    Analytics site tag
+                    <input
+                      name="analyticsSiteTag"
+                      defaultValue={project.analytics_site_tag ?? ''}
+                      placeholder="32 characters, from Cloudflare Web Analytics"
+                      maxLength={32}
+                      spellCheck={false}
+                      className={fieldClass}
+                    />
+                  </label>
+                  <label className={labelClass}>
+                    Client&apos;s Drive folder
+                    <input
+                      name="driveFolderUrl"
+                      type="url"
+                      defaultValue={project.drive_folder_url ?? ''}
+                      placeholder="https://drive.google.com/drive/folders/…"
                       className={fieldClass}
                     />
                   </label>
@@ -686,6 +707,27 @@ export default async function PortalAdminPage() {
                   name="siteUrl"
                   type="url"
                   placeholder="https://"
+                  className={fieldClass}
+                />
+              </label>
+              <label className={labelClass}>
+                Analytics site tag{' '}
+                <span className="font-normal text-slate-400">(optional)</span>
+                <input
+                  name="analyticsSiteTag"
+                  placeholder="32 characters, from Cloudflare Web Analytics"
+                  maxLength={32}
+                  spellCheck={false}
+                  className={fieldClass}
+                />
+              </label>
+              <label className={labelClass}>
+                Client&apos;s Drive folder{' '}
+                <span className="font-normal text-slate-400">(optional)</span>
+                <input
+                  name="driveFolderUrl"
+                  type="url"
+                  placeholder="https://drive.google.com/drive/folders/…"
                   className={fieldClass}
                 />
               </label>

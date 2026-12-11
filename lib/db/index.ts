@@ -71,6 +71,8 @@ type Bindings = {
   PORTAL_NOTIFY_TO?: string;
   PORTAL_NOTIFY_FROM?: string;
   PORTAL_GCHAT_WEBHOOK_URL?: string;
+  PORTAL_ANALYTICS_API_TOKEN?: string;
+  PORTAL_ANALYTICS_ACCOUNT_ID?: string;
 };
 
 function bindings(): Bindings {
@@ -138,6 +140,33 @@ export function getPortalChatWebhook(): URL | null {
   } catch {
     return null;
   }
+}
+
+/** Cloudflare account that owns feethedev-site (also in wrangler.jsonc). */
+const SITE_ACCOUNT_ID = '62738e2bb751720449f1cd904f6d175f';
+
+export type PortalAnalyticsConfig = { token: string; accountId: string };
+
+/**
+ * Credentials for client-site analytics, or `null` until the
+ * PORTAL_ANALYTICS_API_TOKEN Worker secret is set. The token needs only
+ * Account > Account Analytics > Read. PORTAL_ANALYTICS_ACCOUNT_ID overrides
+ * the account when the Web Analytics sites live in another account.
+ */
+export function getPortalAnalyticsConfig(): PortalAnalyticsConfig | null {
+  const env = bindings();
+  const token = (
+    env.PORTAL_ANALYTICS_API_TOKEN ??
+    process.env.PORTAL_ANALYTICS_API_TOKEN ??
+    ''
+  ).trim();
+  const accountId = (
+    env.PORTAL_ANALYTICS_ACCOUNT_ID ??
+    process.env.PORTAL_ANALYTICS_ACCOUNT_ID ??
+    SITE_ACCOUNT_ID
+  ).trim();
+  if (!token || !/^[0-9a-f]{32}$/.test(accountId)) return null;
+  return { token, accountId };
 }
 
 /** `?, ?, ?` placeholder list for an IN clause. */

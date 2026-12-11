@@ -29,6 +29,8 @@ export const ALLOWED_UPLOADS: Record<string, string> = {
   jpeg: 'image/jpeg',
   webp: 'image/webp',
   gif: 'image/gif',
+  heic: 'image/heic',
+  heif: 'image/heif',
   svg: 'image/svg+xml',
   pdf: 'application/pdf',
   txt: 'text/plain',
@@ -112,6 +114,55 @@ export const UPDATE_KIND_LABELS: Record<PortalUpdateKind, string> = {
   milestone: 'Milestone',
   launch: 'Launch',
   note: 'Note',
+};
+
+/** A Cloudflare Web Analytics site tag: 32 hex characters. */
+export const SITE_TAG_PATTERN = /^[0-9a-f]{32}$/;
+
+/**
+ * Normalizes a Google Drive folder link to
+ * `https://drive.google.com/drive/folders/<id>`, or returns null when the
+ * input is not a Drive folder link. Accepts the `/drive/u/<n>/folders/` form
+ * and drops any query string, so no sharing key travels with it.
+ */
+export function normalizeDriveFolderUrl(raw: string): string | null {
+  let url: URL;
+  try {
+    url = new URL(raw.trim());
+  } catch {
+    return null;
+  }
+  if (url.protocol !== 'https:' || url.hostname !== 'drive.google.com') {
+    return null;
+  }
+  const match = url.pathname.match(
+    /^\/drive\/(?:u\/\d+\/)?folders\/([A-Za-z0-9_-]{10,100})\/?$/,
+  );
+  return match ? `https://drive.google.com/drive/folders/${match[1]}` : null;
+}
+
+/** Last-30-days numbers for a client site, from Cloudflare Web Analytics. */
+export type SiteAnalytics = {
+  days: number;
+  visits: number;
+  pageViews: number;
+  daily: { date: string; views: number }[];
+  topPages: { path: string; views: number }[];
+  topReferrers: { host: string; visits: number }[];
+};
+
+/** Whether the client's site answered when the dashboard loaded. */
+export type SiteHealth = {
+  state: 'up' | 'down';
+  status: number | null;
+  ms: number | null;
+};
+
+export type ProjectInsight = {
+  health: SiteHealth | null;
+  analytics: SiteAnalytics | null;
+  /** not_connected: no site tag or no token yet; unavailable: the API failed. */
+  analyticsState: 'ok' | 'not_connected' | 'unavailable';
 };
 
 export type ActionResult =
