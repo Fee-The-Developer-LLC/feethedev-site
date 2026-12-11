@@ -162,7 +162,7 @@ export const showroomSites: ShowroomSite[] = [
     industry: 'Restaurant',
     summary:
       'A Mesquite, Texas fried chicken spot with the menu, live open hours, call and delivery ordering, and a rewards list up front.',
-    image: '/work/freckles-chicken.jpg',
+    image: '/work/freckles-chicken-mascot.jpg',
     highlights: [
       'Rewards sign-up',
       'Open-now hours',
