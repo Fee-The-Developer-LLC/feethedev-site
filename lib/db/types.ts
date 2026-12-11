@@ -66,6 +66,10 @@ export type PortalProjectRow = {
   summary: string | null;
   next_milestone: string | null;
   next_milestone_due: string | null;
+  /** Cloudflare Web Analytics site tag (migrations/0004_portal_site_links.sql). */
+  analytics_site_tag?: string | null;
+  /** The client's Google Drive folder link (migrations/0004). */
+  drive_folder_url?: string | null;
   created_at: string;
   updated_at: string;
 };

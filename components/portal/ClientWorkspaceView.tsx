@@ -15,6 +15,7 @@ import {
   UPDATE_KIND_LABELS,
   UPLOAD_ACCEPT,
   formatBytes,
+  type ProjectInsight,
 } from '@/lib/portal/shared';
 import { siteConfig } from '@/lib/site-config';
 import type {
@@ -66,6 +67,188 @@ const requestTone: Record<PortalRequestStatus, string> = {
   done: 'border-greenglow/30 bg-greenglow/10 text-greenglow',
   declined: 'border-white/10 bg-black/30 text-slate-400',
 };
+
+const numberFormat = new Intl.NumberFormat('en-US');
+
+/**
+ * The client's live site at a glance: whether it answered just now, the last
+ * 30 days from Cloudflare Web Analytics, their shared Drive folder, and the
+ * two ways to send changes. Shows only what the studio has connected.
+ */
+function SiteHub({
+  project,
+  insight,
+}: {
+  project: PortalProjectRow;
+  insight: ProjectInsight | undefined;
+}) {
+  const health = insight?.health ?? null;
+  const analytics = insight?.analytics ?? null;
+  const state = insight?.analyticsState ?? 'not_connected';
+  const drive = project.drive_folder_url ?? null;
+  const peak = analytics
+    ? Math.max(1, ...analytics.daily.map((day) => day.views))
+    : 1;
+
+  return (
+    <div className="mt-6 grid gap-3 border-t border-white/10 pt-6 lg:grid-cols-[1.4fr_1fr]">
+      <div className="rounded-2xl border border-white/10 bg-black/25 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold text-white">Site analytics</h3>
+          {health && (
+            <span
+              className={cn(
+                'inline-flex items-center gap-2 rounded-full border px-2.5 py-1 text-xs font-semibold',
+                health.state === 'up'
+                  ? 'border-greenglow/30 bg-greenglow/10 text-greenglow'
+                  : 'border-coral/30 bg-coral/10 text-coral',
+              )}
+            >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'h-1.5 w-1.5 rounded-full',
+                  health.state === 'up' ? 'bg-greenglow' : 'bg-coral',
+                )}
+              />
+              {health.state === 'up'
+                ? `Online${health.ms ? ` · ${numberFormat.format(health.ms)} ms` : ''}`
+                : 'Not responding right now'}
+            </span>
+          )}
+        </div>
+        {analytics ? (
+          <>
+            <dl className="mt-4 grid grid-cols-2 gap-3">
+              <div>
+                <dt className="text-xs text-slate-400">Visits</dt>
+                <dd className="mt-1 text-2xl font-semibold text-white">
+                  {numberFormat.format(analytics.visits)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-slate-400">Page views</dt>
+                <dd className="mt-1 text-2xl font-semibold text-white">
+                  {numberFormat.format(analytics.pageViews)}
+                </dd>
+              </div>
+            </dl>
+            {analytics.daily.length > 1 && (
+              <div
+                className="mt-4 flex h-12 items-end gap-[3px]"
+                role="img"
+                aria-label={`Daily page views over the last ${analytics.days} days`}
+              >
+                {analytics.daily.map((day) => (
+                  <span
+                    key={day.date}
+                    title={`${formatDate(day.date)}: ${numberFormat.format(day.views)} views`}
+                    className="flex-1 rounded-sm bg-cyan/60"
+                    style={{
+                      height: `${Math.max(6, (day.views / peak) * 100)}%`,
+                    }}
+                  />
+                ))}
+              </div>
+            )}
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              {analytics.topPages.length > 0 && (
+                <div>
+                  <p className="text-xs text-slate-400">Top pages</p>
+                  <ul className="mt-2 space-y-1 text-sm text-slate-200">
+                    {analytics.topPages.map((page) => (
+                      <li
+                        key={page.path}
+                        className="flex justify-between gap-3"
+                      >
+                        <span className="truncate">{page.path}</span>
+                        <span className="text-slate-400">
+                          {numberFormat.format(page.views)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {analytics.topReferrers.length > 0 && (
+                <div>
+                  <p className="text-xs text-slate-400">
+                    Where visits came from
+                  </p>
+                  <ul className="mt-2 space-y-1 text-sm text-slate-200">
+                    {analytics.topReferrers.map((ref) => (
+                      <li key={ref.host} className="flex justify-between gap-3">
+                        <span className="truncate">{ref.host}</span>
+                        <span className="text-slate-400">
+                          {numberFormat.format(ref.visits)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+            <p className="mt-4 text-xs text-slate-500">
+              Last {analytics.days} days, from Cloudflare Web Analytics. Visits
+              from your own browser count too.
+            </p>
+          </>
+        ) : (
+          <p className="mt-3 text-sm leading-6 text-slate-400">
+            {state === 'unavailable'
+              ? 'Your site numbers could not load right now. Check back in a few minutes.'
+              : 'Visitor numbers show here once Fee connects analytics for your site.'}
+          </p>
+        )}
+      </div>
+
+      <div className="grid gap-3">
+        <div className="rounded-2xl border border-white/10 bg-black/25 p-4">
+          <h3 className="text-sm font-semibold text-white">Change your site</h3>
+          <p className="mt-2 text-sm leading-6 text-slate-400">
+            Send new photos, wording or fixes. Attach files to a request so Fee
+            sees them with your notes.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <a
+              href="#request-change"
+              className="rounded-full bg-electric px-4 py-2 text-xs font-semibold text-white hover:bg-electric/80"
+            >
+              Request a change
+            </a>
+            <a
+              href="#upload-files"
+              className="rounded-full border border-white/15 px-4 py-2 text-xs font-semibold text-white hover:border-white/40"
+            >
+              Upload photos
+            </a>
+          </div>
+        </div>
+        {drive && (
+          <div className="rounded-2xl border border-white/10 bg-black/25 p-4">
+            <h3 className="text-sm font-semibold text-white">
+              Your shared folder
+            </h3>
+            <a
+              href={drive}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-2 inline-flex items-center gap-2 text-sm font-semibold text-cyan hover:text-white"
+            >
+              Open in Google Drive
+              <ArrowIcon />
+              <span className="sr-only">(opens in a new tab)</span>
+            </a>
+            <p className="mt-2 text-xs leading-5 text-slate-500">
+              Google asks you to sign in with the email this folder is shared
+              with.
+            </p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
 
 function SignalRail({ project }: { project: PortalProjectRow }) {
   const current = Math.max(
@@ -177,12 +360,14 @@ export function ClientWorkspaceView({
   client,
   firstName,
   workspace,
+  insights,
   thread,
   isAdmin,
 }: {
   client: PortalClientRow;
   firstName: string | null;
   workspace: ClientWorkspace;
+  insights: Record<string, ProjectInsight>;
   thread: PortalThread;
   isAdmin: boolean;
 }) {
@@ -481,6 +666,7 @@ export function ClientWorkspaceView({
                     )}
                   </div>
                 </div>
+                <SiteHub project={project} insight={insights[project.id]} />
               </section>
             ))
           )}
@@ -729,17 +915,21 @@ export function ClientWorkspaceView({
           )}
 
           {projects.length > 0 && (
-            <section aria-labelledby="upload-heading" className={panel}>
+            <section
+              id="upload-files"
+              aria-labelledby="upload-heading"
+              className={panel}
+            >
               <p className={cn(eyebrow, 'text-slate-400')}>Upload</p>
               <h2
                 id="upload-heading"
                 className="mt-2 text-xl font-semibold text-white"
               >
-                Send files to the studio
+                Send photos and files to the studio
               </h2>
               <p className="mt-2 text-sm leading-6 text-slate-400">
-                Images, PDFs, Office files, ZIP, or video. Up to 25 MB per
-                upload.
+                Photos (iPhone photos too), PDFs, Office files, ZIP, or video.
+                Up to 25 MB per upload.
               </p>
               <PortalForm
                 action={uploadClientFiles}

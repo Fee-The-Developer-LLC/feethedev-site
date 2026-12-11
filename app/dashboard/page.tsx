@@ -13,6 +13,7 @@ import {
   loadClientWorkspace,
   markMessagesRead,
 } from '@/lib/portal/server';
+import { loadProjectInsights } from '@/lib/portal/site-insights';
 import { siteConfig } from '@/lib/site-config';
 
 export const metadata: Metadata = {
@@ -39,6 +40,7 @@ export default async function DashboardPage() {
       loadClientMessages(clientId),
     ]);
     if (workspace) {
+      const insights = await loadProjectInsights(workspace.projects);
       // The rows above keep their unread state, so this visit still shows
       // the studio's new messages as new; the next visit will not.
       if (thread.messages.some((m) => m.author === 'studio' && !m.read_at)) {
@@ -49,6 +51,7 @@ export default async function DashboardPage() {
           client={viewer.client}
           firstName={viewer.firstName}
           workspace={workspace}
+          insights={insights}
           thread={thread}
           isAdmin={viewer.isAdmin}
         />
