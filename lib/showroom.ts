@@ -42,6 +42,11 @@ export type ShowroomSite = {
    * and showcase approval are pending (the card shows a text panel instead).
    */
   image: string | null;
+  /**
+   * Alt text when the image is a photo the client supplied rather than a
+   * home-page capture. Defaults to "Home page of {name}".
+   */
+  imageAlt?: string;
   highlights: string[];
   /**
    * live: launched and approved by the client.
@@ -115,7 +120,8 @@ export const showroomSites: ShowroomSite[] = [
     industry: 'Drummer and educator',
     summary:
       'A home for a touring drummer, producer and drum instructor, with lessons, studio sessions and live-performance inquiries.',
-    image: null,
+    image: '/work/marcus-jones.jpg',
+    imageAlt: 'Marcus Jones playing drums on stage',
     highlights: ['Lessons', 'Studio sessions', 'Performance inquiries'],
   },
   {
@@ -127,7 +133,8 @@ export const showroomSites: ShowroomSite[] = [
     industry: 'Music',
     summary:
       'An artist site for a drummer, musical director, and producer, with credits, music, live work, and booking.',
-    image: null,
+    image: '/work/dave-watson.jpg',
+    imageAlt: 'Dave Watson performing on stage',
     highlights: ['Credits and music', 'Live work', 'Booking requests'],
   },
   {

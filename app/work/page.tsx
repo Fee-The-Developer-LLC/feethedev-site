@@ -67,7 +67,7 @@ export default function WorkPage() {
                         {site.image ? (
                           <Image
                             src={site.image}
-                            alt={`Home page of ${site.name}`}
+                            alt={site.imageAlt ?? `Home page of ${site.name}`}
                             fill
                             priority={index < 2}
                             sizes="(min-width: 768px) 46vw, 92vw"

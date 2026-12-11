@@ -41,7 +41,10 @@ export function BookingShowcase({
                 {site.image ? (
                   <Image
                     src={site.image}
-                    alt={`Home page of ${site.name}, ${site.domain}`}
+                    alt={
+                      site.imageAlt ??
+                      `Home page of ${site.name}, ${site.domain}`
+                    }
                     fill
                     sizes="(min-width: 768px) 30vw, 92vw"
                     className="object-cover object-top"
