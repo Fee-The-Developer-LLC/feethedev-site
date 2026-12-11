@@ -20,6 +20,14 @@
  * client launch sign-off, media rights (videographer credit), Turnstile and
  * email routing, and Stripe lesson/session payments are pending. Keep it
  * `status: 'preview'` with no screenshot until those are approved.
+ *
+ * 2026-12-11: every domain re-checked through the studio's site audit.
+ * Freckles Chicken (frecklesfriedchicken.com, live and indexed) added with a
+ * capture taken that day. Dave Watson (davewatsonmusic.com) added as a
+ * preview with no screenshot: the domain answers but the site is still
+ * noindex and his launch sign-off is not recorded. Deploy Property
+ * (deploypropertysg.com) pulled because the domain returned a Cloudflare 530
+ * (origin down); its capture stays in /public/work for when it is back.
  */
 export type ShowroomSite = {
   /** Stable id used in analytics events; never personal data. */
@@ -43,7 +51,7 @@ export type ShowroomSite = {
   status: 'live' | 'preview';
 };
 
-export const showroomVerifiedOn = '2026-11-04';
+export const showroomVerifiedOn = '2026-12-11';
 
 export const showroomSites: ShowroomSite[] = [
   {
@@ -111,6 +119,18 @@ export const showroomSites: ShowroomSite[] = [
     highlights: ['Lessons', 'Studio sessions', 'Performance inquiries'],
   },
   {
+    id: 'dave-watson',
+    name: 'Dave Watson',
+    domain: 'davewatsonmusic.com',
+    status: 'preview',
+    worker: 'dave-watson-site',
+    industry: 'Music',
+    summary:
+      'An artist site for a drummer, musical director, and producer, with credits, music, live work, and booking.',
+    image: null,
+    highlights: ['Credits and music', 'Live work', 'Booking requests'],
+  },
+  {
     id: 'hairline-matters',
     name: 'Hairline Matters',
     domain: 'hairlinematters.com',
@@ -123,16 +143,20 @@ export const showroomSites: ShowroomSite[] = [
     highlights: ['Online booking', 'Video hero', 'Shop and gallery'],
   },
   {
-    id: 'deploy-property',
-    name: 'Deploy Property Solutions Group',
-    domain: 'deploypropertysg.com',
+    id: 'freckles-chicken',
+    name: 'Freckles Chicken',
+    domain: 'frecklesfriedchicken.com',
     status: 'live',
-    worker: 'deploy-property-solutions-site',
-    industry: 'Property and infrastructure',
+    worker: 'freckles-fried-site',
+    industry: 'Restaurant',
     summary:
-      'A Texas property and infrastructure firm presented to owners, developers, municipalities, and agencies.',
-    image: '/work/deploy-property.jpg',
-    highlights: ['Industry pages', 'Inquiry intake', 'Concept visuals'],
+      'A Mesquite, Texas fried chicken spot with the menu, live open hours, call and delivery ordering, and a rewards list up front.',
+    image: '/work/freckles-chicken.jpg',
+    highlights: [
+      'Rewards sign-up',
+      'Open-now hours',
+      'Call and delivery ordering',
+    ],
   },
   {
     id: 'dukeel-transport',

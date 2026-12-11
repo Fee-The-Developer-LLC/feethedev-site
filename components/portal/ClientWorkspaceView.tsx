@@ -1,11 +1,12 @@
 import Link from 'next/link';
 
 import {
+  sendClientMessage,
   submitChangeRequest,
   uploadClientFiles,
 } from '@/app/dashboard/actions';
 import { BookingModal } from '@/components/BookingModal';
-import type { ClientWorkspace } from '@/lib/portal/server';
+import type { ClientWorkspace, PortalThread } from '@/lib/portal/server';
 import {
   PRIORITY_LABELS,
   PROJECT_STAGES,
@@ -23,6 +24,7 @@ import type {
 } from '@/lib/db/types';
 import { cn } from '@/lib/utils';
 
+import { MessageThread } from './MessageThread';
 import { PortalForm, fieldClass, labelClass } from './PortalForm';
 
 const dateFormat = new Intl.DateTimeFormat('en-US', {
@@ -175,11 +177,13 @@ export function ClientWorkspaceView({
   client,
   firstName,
   workspace,
+  thread,
   isAdmin,
 }: {
   client: PortalClientRow;
   firstName: string | null;
   workspace: ClientWorkspace;
+  thread: PortalThread;
   isAdmin: boolean;
 }) {
   const { projects, updates, requests, files } = workspace;
@@ -190,6 +194,9 @@ export function ClientWorkspaceView({
     (r) => r.status !== 'done' && r.status !== 'declined',
   ).length;
   const greetingName = firstName || client.display_name.split(' ')[0];
+  const newMessages = thread.messages.filter(
+    (m) => m.author === 'studio' && !m.read_at,
+  ).length;
 
   return (
     <main id="main-content" className="min-h-screen bg-[#05070b]">
@@ -225,8 +232,8 @@ export function ClientWorkspaceView({
               </h1>
               <p className="mt-4 max-w-2xl text-base leading-7 text-slate-300">
                 {client.company ? `${client.company}: ` : ''}
-                follow your site&apos;s progress, send changes, share files, and
-                read every update from Fee The Developer in one place.
+                message the studio, follow your site&apos;s progress, send
+                changes, share files, and read every update in one place.
               </p>
             </div>
             <div className="flex flex-wrap gap-3">
@@ -241,6 +248,12 @@ export function ClientWorkspaceView({
                   <span className="sr-only">(opens in a new tab)</span>
                 </a>
               )}
+              <a
+                href="#messages"
+                className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-semibold text-black hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-greenglow/50"
+              >
+                Message the studio <ArrowIcon />
+              </a>
               <a
                 href="#request-change"
                 className="inline-flex items-center gap-2 rounded-full border border-electric/40 bg-electric/15 px-5 py-3 text-sm font-semibold text-white hover:bg-electric/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-greenglow/50"
@@ -258,8 +271,9 @@ export function ClientWorkspaceView({
             </div>
           </div>
 
-          <dl className="mt-10 grid max-w-3xl grid-cols-3 gap-3">
+          <dl className="mt-10 grid max-w-4xl grid-cols-2 gap-3 sm:grid-cols-4">
             {[
+              { label: 'New messages', value: newMessages },
               { label: 'Active projects', value: projects.length },
               { label: 'Open requests', value: openRequests },
               { label: 'Shared files', value: files.length },
@@ -280,6 +294,96 @@ export function ClientWorkspaceView({
 
       <div className="shell grid gap-6 py-8 sm:py-10 lg:grid-cols-[1.25fr_0.75fr]">
         <div className="min-w-0 space-y-6">
+          <section
+            id="messages"
+            aria-labelledby="messages-heading"
+            className="scroll-mt-24 rounded-3xl border border-greenglow/25 bg-greenglow/[0.05] p-6 sm:p-7"
+          >
+            <div className="flex flex-wrap items-baseline justify-between gap-3">
+              <div>
+                <p className={cn(eyebrow, 'text-greenglow')}>Client hub</p>
+                <h2
+                  id="messages-heading"
+                  className="mt-2 text-2xl font-semibold text-white"
+                >
+                  Messages
+                </h2>
+              </div>
+              {newMessages > 0 && (
+                <p className="text-sm font-semibold text-greenglow">
+                  {newMessages} new from the studio
+                </p>
+              )}
+            </div>
+            {thread.ready ? (
+              <>
+                <p className="mt-2 text-sm leading-6 text-slate-400">
+                  Questions, ideas, approvals: send them here and the studio
+                  replies in this thread.
+                </p>
+                <MessageThread
+                  messages={thread.messages}
+                  viewer="client"
+                  clientLabel={client.display_name}
+                  projectNames={projectNames}
+                  emptyText="No messages yet. Say hello or ask anything about your project."
+                />
+                <PortalForm
+                  action={sendClientMessage}
+                  submitLabel="Send message"
+                  className="mt-5"
+                >
+                  {projects.length === 1 && (
+                    <input
+                      type="hidden"
+                      name="projectId"
+                      value={projects[0].id}
+                    />
+                  )}
+                  {projects.length > 1 && (
+                    <label className={labelClass}>
+                      About
+                      <select
+                        name="projectId"
+                        defaultValue=""
+                        className={fieldClass}
+                      >
+                        <option value="">General</option>
+                        {projects.map((project) => (
+                          <option key={project.id} value={project.id}>
+                            {project.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                  <label className={labelClass}>
+                    Your message
+                    <textarea
+                      name="body"
+                      required
+                      maxLength={4000}
+                      rows={4}
+                      placeholder="Type your message to Fee The Developer."
+                      className={fieldClass}
+                    />
+                  </label>
+                </PortalForm>
+              </>
+            ) : (
+              <p className="mt-4 text-sm leading-7 text-slate-300">
+                Messaging is being switched on. Until then, email{' '}
+                <a
+                  className="font-semibold text-white underline"
+                  href={`mailto:${siteConfig.email}`}
+                >
+                  {siteConfig.email}
+                </a>{' '}
+                or book a call below.
+              </p>
+            )}
+          </section>
+
           {projects.length === 0 ? (
             <section className={panel}>
               <p className={cn(eyebrow, 'text-cyan')}>Project center</p>

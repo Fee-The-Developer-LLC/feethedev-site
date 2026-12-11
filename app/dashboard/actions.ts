@@ -8,6 +8,7 @@ import {
   readUploads,
   storeUploads,
 } from '@/lib/portal/server';
+import { notifyStudioOfClientMessage } from '@/lib/portal/notify';
 import { PORTAL_LIMITS, type ActionResult } from '@/lib/portal/shared';
 import { getDb, nowIso } from '@/lib/db';
 import type { PortalPriority } from '@/lib/db/types';
@@ -179,4 +180,107 @@ export async function uploadClientFiles(form: FormData): Promise<ActionResult> {
     revalidatePath('/dashboard');
     return { ok: false, message: 'The upload did not finish. Try again.' };
   }
+}
+
+export async function sendClientMessage(form: FormData): Promise<ActionResult> {
+  const viewer = await getPortalViewer();
+  const db = getDb();
+  if (!viewer?.client || !db) {
+    return { ok: false, message: 'Your session expired. Sign in again.' };
+  }
+  const client = viewer.client;
+
+  const submissionId = text(form, 'submissionId');
+  const body = text(form, 'body');
+  const projectId = text(form, 'projectId');
+
+  if (!UUID.test(submissionId)) {
+    return { ok: false, message: 'Refresh the page and try again.' };
+  }
+  if (body.length < 1 || body.length > PORTAL_LIMITS.messageChars) {
+    return {
+      ok: false,
+      message: `Write a message of up to ${PORTAL_LIMITS.messageChars} characters.`,
+      fields: ['body'],
+    };
+  }
+
+  // A project tag is optional, and only one of this client's projects counts.
+  let projectName: string | null = null;
+  if (projectId) {
+    const project = UUID.test(projectId)
+      ? await db
+          .prepare(
+            'select name from portal_projects where id = ? and client_id = ?',
+          )
+          .bind(projectId, client.id)
+          .first<{ name: string }>()
+      : null;
+    if (!project) {
+      return {
+        ok: false,
+        message: 'Pick one of your projects.',
+        fields: ['projectId'],
+      };
+    }
+    projectName = project.name;
+  }
+
+  let isNew = false;
+  try {
+    const since = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+    const recent = await db
+      .prepare(
+        `select count(*) as total from portal_messages
+         where client_id = ? and author = 'client' and created_at > ?`,
+      )
+      .bind(client.id, since)
+      .first<{ total: number }>();
+    if ((recent?.total ?? 0) >= PORTAL_LIMITS.messagesPer10Min) {
+      return {
+        ok: false,
+        message: 'That is a lot of messages at once. Wait a few minutes.',
+      };
+    }
+
+    // A repeated submission_id (double submit) stores one message.
+    const result = await db
+      .prepare(
+        `insert into portal_messages
+          (id, submission_id, client_id, project_id, author,
+           author_clerk_user_id, body, created_at)
+         values (?, ?, ?, ?, 'client', ?, ?, ?)
+         on conflict (submission_id) do nothing`,
+      )
+      .bind(
+        crypto.randomUUID(),
+        submissionId,
+        client.id,
+        projectId || null,
+        viewer.userId,
+        body,
+        nowIso(),
+      )
+      .run();
+    isNew = (result.meta.changes ?? 0) > 0;
+  } catch (error) {
+    console.error('[portal] client message failed', error);
+    return {
+      ok: false,
+      message: 'We could not send that message. Try again in a minute.',
+    };
+  }
+
+  if (isNew) {
+    await notifyStudioOfClientMessage({
+      clientName: client.display_name,
+      company: client.company,
+      projectName,
+      body,
+    });
+  }
+
+  revalidatePath('/dashboard');
+  revalidatePath('/dashboard/admin');
+  return { ok: true, message: 'Message sent. Replies show up right here.' };
 }

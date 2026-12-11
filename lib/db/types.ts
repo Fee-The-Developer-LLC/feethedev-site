@@ -108,3 +108,19 @@ export type PortalFileRow = {
   uploaded_by: 'client' | 'studio';
   created_at: string;
 };
+
+// Client messages (migrations/0003_portal_messages.sql).
+
+export type PortalMessageAuthor = 'client' | 'studio';
+
+export type PortalMessageRow = {
+  id: string;
+  submission_id: string;
+  client_id: string;
+  project_id: string | null;
+  author: PortalMessageAuthor;
+  author_clerk_user_id: string;
+  body: string;
+  read_at: string | null;
+  created_at: string;
+};

@@ -5,10 +5,11 @@ import { revalidatePath } from 'next/cache';
 import {
   checkUploads,
   getPortalViewer,
+  markMessagesRead,
   readUploads,
   storeUploads,
 } from '@/lib/portal/server';
-import type { ActionResult } from '@/lib/portal/shared';
+import { PORTAL_LIMITS, type ActionResult } from '@/lib/portal/shared';
 import { getDb, nowIso } from '@/lib/db';
 import type {
   PortalProjectStatus,
@@ -262,4 +263,76 @@ export async function uploadStudioFiles(form: FormData): Promise<ActionResult> {
   } catch {
     return failed('The upload did not finish. Try again.');
   }
+}
+
+/** Studio reply in a client's conversation. */
+export async function sendStudioMessage(form: FormData): Promise<ActionResult> {
+  const viewer = await getPortalViewer();
+  const db = getDb();
+  if (!viewer?.isAdmin || !db) return denied;
+
+  const submissionId = text(form, 'submissionId', 100);
+  const clientId = text(form, 'clientId', 100);
+  const projectId = text(form, 'projectId', 100);
+  const body = text(form, 'body', PORTAL_LIMITS.messageChars);
+  if (!UUID.test(submissionId) || !UUID.test(clientId)) {
+    return failed('Refresh the page and try again.');
+  }
+  if (!body) return failed('Write a reply first.');
+
+  const client = await db
+    .prepare('select id from portal_clients where id = ?')
+    .bind(clientId)
+    .first();
+  if (!client) return failed('That client no longer exists.');
+
+  if (projectId) {
+    const project = UUID.test(projectId)
+      ? await db
+          .prepare(
+            'select id from portal_projects where id = ? and client_id = ?',
+          )
+          .bind(projectId, clientId)
+          .first()
+      : null;
+    if (!project) return failed('Pick a project for this client.');
+  }
+
+  try {
+    await db
+      .prepare(
+        `insert into portal_messages
+          (id, submission_id, client_id, project_id, author,
+           author_clerk_user_id, body, created_at)
+         values (?, ?, ?, ?, 'studio', ?, ?, ?)
+         on conflict (submission_id) do nothing`,
+      )
+      .bind(
+        crypto.randomUUID(),
+        submissionId,
+        clientId,
+        projectId || null,
+        viewer.userId,
+        body,
+        nowIso(),
+      )
+      .run();
+  } catch (error) {
+    console.error('[portal] studio message failed', error);
+    return failed('The reply did not save. Try again.');
+  }
+
+  // Replying means the studio has read the client's side.
+  await markMessagesRead(clientId, 'client');
+  return done('Reply sent.');
+}
+
+export async function markClientMessagesRead(
+  form: FormData,
+): Promise<ActionResult> {
+  if (!(await requireAdmin())) return denied;
+  const clientId = text(form, 'clientId', 100);
+  if (!UUID.test(clientId)) return failed('Refresh the page and try again.');
+  await markMessagesRead(clientId, 'client');
+  return done('Marked as read.');
 }

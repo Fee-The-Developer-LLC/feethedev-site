@@ -17,6 +17,9 @@ export const PORTAL_LIMITS = {
   titleChars: 200,
   detailsChars: 5000,
   noteChars: 500,
+  messageChars: 4000,
+  /** Client messages allowed in any rolling 10 minutes (spam guard). */
+  messagesPer10Min: 20,
 } as const;
 
 /** MIME types the R2 uploads bucket accepts, keyed to the extensions we allow. */
