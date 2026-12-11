@@ -70,6 +70,7 @@ type Bindings = {
   PORTAL_EMAIL?: SendEmailBinding;
   PORTAL_NOTIFY_TO?: string;
   PORTAL_NOTIFY_FROM?: string;
+  PORTAL_GCHAT_WEBHOOK_URL?: string;
 };
 
 function bindings(): Bindings {
@@ -108,6 +109,35 @@ export function getPortalMailer(): PortalMailer | null {
   const to = env.PORTAL_NOTIFY_TO ?? process.env.PORTAL_NOTIFY_TO ?? '';
   if (!env.PORTAL_EMAIL || !from.trim() || !to.trim()) return null;
   return { binding: env.PORTAL_EMAIL, from: from.trim(), to: to.trim() };
+}
+
+/**
+ * Google Chat incoming-webhook URL for portal alerts, or `null` until the
+ * PORTAL_GCHAT_WEBHOOK_URL Worker secret is set. The URL carries the space's
+ * key and token, so it is a secret and never lives in code. Anything that is
+ * not an https URL on chat.googleapis.com is ignored.
+ */
+export function getPortalChatWebhook(): URL | null {
+  const env = bindings();
+  const raw = (
+    env.PORTAL_GCHAT_WEBHOOK_URL ??
+    process.env.PORTAL_GCHAT_WEBHOOK_URL ??
+    ''
+  ).trim();
+  if (!raw) return null;
+  try {
+    const url = new URL(raw);
+    if (
+      url.protocol !== 'https:' ||
+      url.hostname !== 'chat.googleapis.com' ||
+      !url.pathname.startsWith('/v1/spaces/')
+    ) {
+      return null;
+    }
+    return url;
+  } catch {
+    return null;
+  }
 }
 
 /** `?, ?, ?` placeholder list for an IN clause. */
