@@ -85,6 +85,8 @@ export const siteConfig = {
   email: 'contact@feethedeveloper.com',
   phone: '+12144400022',
   phoneDisplay: '(214) 440-0022',
+  /** Click-to-chat link for the Fee The Developer LLC WhatsApp Business account. */
+  whatsappUrl: 'https://wa.me/message/JVVJUSZAZO7CD1',
   bookingUrl: getBookingUrl(process.env.NEXT_PUBLIC_BOOKING_URL),
   /** Public Google Calendar embed shown in the booking popup (view only). */
   calendarEmbedUrl:

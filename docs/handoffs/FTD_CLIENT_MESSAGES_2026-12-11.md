@@ -59,7 +59,28 @@ The alert has the client's name and company, the project tag, the message
 text (first 2,000 characters) and a link to the inbox. Header values are
 stripped of control characters.
 
+## Google Chat alerts (optional, off until configured)
+
+`lib/portal/notify.ts` also posts the same alert to a Google Chat space when
+the Worker secret `PORTAL_GCHAT_WEBHOOK_URL` holds that space's incoming
+webhook URL. Only `https://chat.googleapis.com/v1/spaces/...` URLs are used;
+anything else is ignored. The URL is never logged. Email and Chat are sent in
+parallel, and either one failing leaves the other and the stored message
+alone. Google allows about one webhook post per second per space.
+
+To set it up (needs a Workspace Business or Enterprise account whose admin
+allows incoming webhooks): open Google Chat in a browser, open or create the
+space, then space name > Apps & integrations > Add webhooks, name it, save,
+and copy its link. Save that link as the Worker secret; never paste it in code
+or chat.
+
 ## Activation (each step needs King Fee's yes)
+
+Status Dec 11: King Fee merged PR 57 at 11:11 AM CT, and `0003_portal_messages`
+was applied to the production D1 database at his go-ahead at about 11:25 AM CT
+(through the D1 API, recorded in `d1_migrations`). The **D1 migrations**
+workflow failed that day because the repository's Production environment has
+no `CLOUDFLARE_API_TOKEN` secret.
 
 1. Run the **D1 migrations** workflow from this branch (or
    `npm run db:migrate:remote`) to create `portal_messages`. Do this before
