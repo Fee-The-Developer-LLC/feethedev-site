@@ -69,6 +69,7 @@ export const showroomSites: ShowroomSite[] = [
     summary:
       'A launch platform that takes Texas veterans from DD-214 to an open, filed LLC, with member accounts and filing tracking.',
     image: '/work/hutchrok.jpg',
+    imageAlt: 'Hutchrok Solutions Group logo',
     highlights: [
       'Member accounts',
       'Filing tracker',
@@ -85,6 +86,7 @@ export const showroomSites: ShowroomSite[] = [
     summary:
       'Ads, social, local search, and follow-up for small businesses, with every inquiry captured in one pipeline and routed the same day.',
     image: '/work/honey-bee-online.jpg',
+    imageAlt: 'Honey Bee Online Solutions logo',
     highlights: ['Lead plan intake', 'Client portal', 'Online booking'],
   },
   {
@@ -97,6 +99,7 @@ export const showroomSites: ShowroomSite[] = [
     summary:
       'A studio home for original records, videos, and custom production inquiries, built around the artist identity.',
     image: '/work/fee-the-producer.jpg',
+    imageAlt: 'Fee The Producer at the drums in the studio',
     highlights: ['Music catalog', 'Merch', 'Project inquiries'],
   },
   {
@@ -109,13 +112,14 @@ export const showroomSites: ShowroomSite[] = [
     summary:
       'The official home of a touring percussionist, with a credits wall, career timeline, video library, rig, press, and booking.',
     image: '/work/aaron-draper.jpg',
+    imageAlt: 'Portrait of Aaron Draper',
     highlights: ['Credits wall', 'Video library', 'Booking requests'],
   },
   {
     id: 'marcus-jones',
     name: 'Marcus Jones',
     domain: 'itsjones.com',
-    status: 'preview',
+    status: 'live',
     worker: 'marcus-jones-site',
     industry: 'Drummer and educator',
     summary:
@@ -128,7 +132,7 @@ export const showroomSites: ShowroomSite[] = [
     id: 'dave-watson',
     name: 'Dave Watson',
     domain: 'davewatsonmusic.com',
-    status: 'preview',
+    status: 'live',
     worker: 'dave-watson-site',
     industry: 'Music',
     summary:
