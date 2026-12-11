@@ -319,7 +319,16 @@ export function ClientWorkspaceView({
               <>
                 <p className="mt-2 text-sm leading-6 text-slate-400">
                   Questions, ideas, approvals: send them here and the studio
-                  replies in this thread.
+                  replies in this thread. On the go? You can also{' '}
+                  <a
+                    className="font-semibold text-greenglow underline"
+                    href={siteConfig.whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    message us on WhatsApp
+                  </a>
+                  .
                 </p>
                 <MessageThread
                   messages={thread.messages}
@@ -809,6 +818,14 @@ export function ClientWorkspaceView({
                 href={`tel:${siteConfig.phone}`}
               >
                 {siteConfig.phoneDisplay}
+              </a>
+              <a
+                className="block text-slate-300 hover:text-white"
+                href={siteConfig.whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                WhatsApp
               </a>
             </div>
           </section>

@@ -1,8 +1,8 @@
 # Client hub channels plan: Google Chat, Google Meet, WhatsApp Business
 
 Date: 2026-12-11. Owner: Claude (Fee The Developer engineering). Decisions:
-King Fee. Status: Google Chat alerts built on `feat/portal-chat-alerts`;
-Meet and WhatsApp planned, not built.
+King Fee. Status: Google Chat alerts and a WhatsApp click-to-chat link built on
+`feat/portal-chat-alerts`; Meet and the WhatsApp API planned, not built.
 
 The portal Messages hub (PR 57, live Dec 11) stays the record of every client
 conversation. Each channel below either alerts the studio or adds a way to
@@ -36,7 +36,15 @@ talk, and writes back into `portal_messages` where it carries client words.
 - Lighter option: link the existing booking page (`NEXT_PUBLIC_BOOKING_URL`)
   from the client hub, if that booking page already adds Meet links.
 
-## 3. WhatsApp Business: client messaging (planned, later phase)
+## 3. WhatsApp Business: client messaging
+
+Built now: a click-to-chat link to the Fee The Developer LLC WhatsApp
+Business account (`siteConfig.whatsappUrl`, the wa.me link King Fee shared on
+Dec 11) in the client hub's Messages panel and the "Talk to Fee The
+Developer" card. It opens WhatsApp with the business chat; no API, no cost.
+Those chats stay in the WhatsApp Business app and do not land in the portal.
+
+Planned, later phase (API):
 
 - What it would do: clients who opt in can get replies and portal updates on
   WhatsApp, and their WhatsApp replies land in the portal thread through a
