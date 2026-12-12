@@ -82,9 +82,9 @@ export function BookingModal({
             <div className="mt-6 overflow-hidden rounded-2xl border border-white/10 bg-white">
               <iframe
                 src={siteConfig.calendarEmbedUrl}
-                title="Fee The Developer calendar"
+                title="Book a time with Fee The Developer"
                 loading="lazy"
-                className="block h-[22rem] w-full border-0 sm:h-[26rem]"
+                className="block h-[36rem] w-full border-0 sm:h-[38rem]"
               />
             </div>
           )}
@@ -100,8 +100,8 @@ export function BookingModal({
             </span>
           </a>
           <p className="mt-4 text-xs leading-5 text-slate-500">
-            Pick a time on our booking calendar. Your confirmation includes Add
-            to Google Calendar.
+            Pick a time above or open the full booking page. Google sends your
+            confirmation with a Google Meet link.
           </p>
         </div>
       </dialog>

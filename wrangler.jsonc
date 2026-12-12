@@ -41,7 +41,7 @@
   // set with `wrangler secret put` and are not stored in this file.
   "vars": {
     "NEXT_PUBLIC_SITE_URL": "https://feethedeveloper.com",
-    "NEXT_PUBLIC_BOOKING_URL": "https://calendar.app.google/8EkxrCTY9moHe6Nd9",
+    "NEXT_PUBLIC_BOOKING_URL": "https://calendar.google.com/calendar/appointments/schedules/AcZssZ3j5xPUcPZITM0HXDa0cEvL41bbj3_5AJCueMaXj3417B2iDtE53m6il3tSNrhHW9NmfSdWv0nN",
     "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY": "pk_live_Y2xlcmsuZmVldGhlZGV2ZWxvcGVyLmNvbSQ",
     "NEXT_PUBLIC_CLERK_SIGN_IN_URL": "/sign-in",
     "NEXT_PUBLIC_CLERK_SIGN_UP_URL": "/sign-up",
