@@ -28,6 +28,10 @@
  * noindex and his launch sign-off is not recorded. Deploy Property
  * (deploypropertysg.com) pulled because the domain returned a Cloudflare 530
  * (origin down); its capture stays in /public/work for when it is back.
+ *
+ * 2026-12-12: the Hairline Matters card shows a photo of the owner, Que,
+ * supplied by King Fee, in place of the home-page capture. The old capture
+ * stays in /public/work.
  */
 export type ShowroomSite = {
   /** Stable id used in analytics events; never personal data. */
@@ -150,7 +154,8 @@ export const showroomSites: ShowroomSite[] = [
     industry: 'Barbershop',
     summary:
       'A video-led site for a Duncanville barber with services, gallery, shop, and online booking.',
-    image: '/work/hairline-matters.jpg',
+    image: '/work/hairline-matters-que.jpg',
+    imageAlt: 'Que, owner of Hairline Matters',
     highlights: ['Online booking', 'Video hero', 'Shop and gallery'],
   },
   {
