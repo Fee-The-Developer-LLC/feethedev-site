@@ -1,7 +1,7 @@
 const defaultSiteUrl = 'https://feethedeveloper.com';
-// FTD's own booking calendar (repo Fee-The-Developer-LLC/ftd-booking-calendar).
+// Fee's Google Calendar appointment schedule: free 15-minute consultation.
 const defaultBookingUrl =
-  'https://book.feethedeveloper.com/b/fee-the-developer';
+  'https://calendar.google.com/calendar/appointments/schedules/AcZssZ3j5xPUcPZITM0HXDa0cEvL41bbj3_5AJCueMaXj3417B2iDtE53m6il3tSNrhHW9NmfSdWv0nN';
 const approvedBookingHosts = new Set([
   'book.feethedeveloper.com',
   'calendar.app.google',
@@ -44,10 +44,26 @@ function getBookingUrl(value: string | undefined): string {
       return url.toString();
     }
   } catch {
-    // Fall back to the FTD booking calendar.
+    // Fall back to the Google appointment schedule.
   }
 
   return defaultBookingUrl;
+}
+
+/**
+ * Embeddable view of the booking page for the booking popup. Google
+ * appointment schedules render inside an iframe when `gv=true` is set; any
+ * other booking host falls back to the default appointment schedule so the
+ * popup never shows a private calendar or a Google sign-in wall.
+ */
+function getBookingEmbedUrl(bookingUrl: string): string {
+  const url = new URL(bookingUrl);
+  const isAppointmentSchedule =
+    url.hostname === 'calendar.google.com' &&
+    url.pathname.startsWith('/calendar/appointments/schedules/');
+  const embed = isAppointmentSchedule ? url : new URL(defaultBookingUrl);
+  embed.searchParams.set('gv', 'true');
+  return embed.toString();
 }
 
 function getCommunityUrl(
@@ -88,9 +104,10 @@ export const siteConfig = {
   /** Click-to-chat link for the Fee The Developer LLC WhatsApp Business account. */
   whatsappUrl: 'https://wa.me/message/JVVJUSZAZO7CD1',
   bookingUrl: getBookingUrl(process.env.NEXT_PUBLIC_BOOKING_URL),
-  /** Public Google Calendar embed shown in the booking popup (view only). */
-  calendarEmbedUrl:
-    'https://calendar.google.com/calendar/embed?src=h1j4ka57u8eooolkqbk2rk1171o0mqe1%40import.calendar.google.com&ctz=America%2FChicago&mode=AGENDA&showTitle=0&showPrint=0&showCalendars=0&showTz=0&bgcolor=%230b1018',
+  /** Bookable Google appointment schedule shown inside the booking popup. */
+  calendarEmbedUrl: getBookingEmbedUrl(
+    getBookingUrl(process.env.NEXT_PUBLIC_BOOKING_URL),
+  ),
   location: 'Texas, United States',
   services: [
     'Website design and development',
