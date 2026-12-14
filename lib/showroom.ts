@@ -32,6 +32,12 @@
  * 2026-12-12: the Hairline Matters card shows a photo of the owner, Que,
  * supplied by King Fee, in place of the home-page capture. The old capture
  * stays in /public/work.
+ *
+ * 2026-12-14: Runner Gang Lifestyle (runnergangls.com) back in the showroom,
+ * on King Fee's ask. The domain is bound to the rglifestyle-sit Worker. The
+ * cover is the brand's own hero photo (RGL-W01) from that repo, cropped to
+ * 16:10. Copy follows Runner Gang's standing rules: checkout is gated, so no
+ * prices, ordering or buy-now claims.
  */
 export type ShowroomSite = {
   /** Stable id used in analytics events; never personal data. */
@@ -173,6 +179,20 @@ export const showroomSites: ShowroomSite[] = [
       'Open-now hours',
       'Call and delivery ordering',
     ],
+  },
+  {
+    id: 'runner-gang-lifestyle',
+    name: 'Runner Gang Lifestyle',
+    domain: 'runnergangls.com',
+    status: 'live',
+    worker: 'rglifestyle-sit',
+    industry: 'Apparel and lifestyle brand',
+    summary:
+      'A storefront for a clothing brand: lettermans, bombers, hoodies, sweatshirts, joggers and snapbacks, with a flagship page and the Runner Circle sign-up.',
+    image: '/work/runner-gang-lifestyle.jpg',
+    imageAlt:
+      'A model in a maroon Runner Gang Lifestyle sweatshirt and snapback on a brick row-house street at dusk',
+    highlights: ['Full lineup', 'Flagship page', 'Runner Circle sign-up'],
   },
   {
     id: 'dukeel-transport',
