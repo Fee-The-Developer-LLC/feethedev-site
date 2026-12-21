@@ -61,6 +61,10 @@ stripped of control characters.
 
 ## Google Chat alerts (optional, off until configured)
 
+Update 2026-12-20: new change requests and client file uploads post to the same
+space. A request is one alert that says how many files are being attached. Files
+uploaded on their own each post, in one thread per project per day.
+
 `lib/portal/notify.ts` also posts the same alert to a Google Chat space when
 the Worker secret `PORTAL_GCHAT_WEBHOOK_URL` holds that space's incoming
 webhook URL. Only `https://chat.googleapis.com/v1/spaces/...` URLs are used;
