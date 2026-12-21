@@ -128,3 +128,47 @@ export type PortalMessageRow = {
   read_at: string | null;
   created_at: string;
 };
+
+// Intakes from /start (migrations/0001_init.sql) and the Drive sync ledger
+// (migrations/0005_drive_sync.sql).
+
+export type ProjectIntakeStatus =
+  | 'received'
+  | 'acknowledged'
+  | 'qualified'
+  | 'scheduled'
+  | 'closed'
+  | 'spam';
+
+export type ProjectIntakeRow = {
+  id: string;
+  submission_id: string | null;
+  source: string;
+  status: ProjectIntakeStatus;
+  name: string;
+  email: string;
+  company: string | null;
+  service: string;
+  budget_range: string | null;
+  timeline: string | null;
+  goals: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type DriveSyncKind = 'intake' | 'request' | 'message' | 'file';
+export type DriveSyncStatus = 'synced' | 'failed' | 'skipped';
+
+export type DriveSyncRow = {
+  id: string;
+  kind: DriveSyncKind;
+  ref_id: string;
+  client_id: string | null;
+  project_id: string | null;
+  status: DriveSyncStatus;
+  drive_file_id: string | null;
+  attempts: number;
+  last_error: string | null;
+  created_at: string;
+  synced_at: string | null;
+};

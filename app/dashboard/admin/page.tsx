@@ -137,12 +137,20 @@ export default async function PortalAdminPage() {
               messages
             </p>
           </div>
-          <Link
-            href="/dashboard"
-            className="text-sm font-semibold text-cyan hover:text-white"
-          >
-            Back to dashboard
-          </Link>
+          <div className="flex items-center gap-5">
+            <Link
+              href="/dashboard/admin/inbox"
+              className="text-sm font-semibold text-white hover:text-cyan"
+            >
+              Inbox and Drive
+            </Link>
+            <Link
+              href="/dashboard"
+              className="text-sm font-semibold text-cyan hover:text-white"
+            >
+              Back to dashboard
+            </Link>
+          </div>
         </div>
       </section>
 

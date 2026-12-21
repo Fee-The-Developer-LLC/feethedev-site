@@ -73,6 +73,10 @@ type Bindings = {
   PORTAL_GCHAT_WEBHOOK_URL?: string;
   PORTAL_ANALYTICS_API_TOKEN?: string;
   PORTAL_ANALYTICS_ACCOUNT_ID?: string;
+  GOOGLE_OAUTH_CLIENT_ID?: string;
+  GOOGLE_OAUTH_CLIENT_SECRET?: string;
+  GOOGLE_OAUTH_REFRESH_TOKEN?: string;
+  DRIVE_INTAKE_FOLDER_ID?: string;
 };
 
 function bindings(): Bindings {
@@ -177,4 +181,35 @@ export function placeholders(count: number): string {
 /** Current time as an ISO-8601 UTC string (the format every table stores). */
 export function nowIso(): string {
   return new Date().toISOString();
+}
+
+export type DriveConfig = {
+  clientId: string;
+  clientSecret: string;
+  refreshToken: string;
+  /** Drive folder that receives /start intakes (no client folder exists yet). */
+  intakeFolderId: string | null;
+};
+
+/**
+ * Google Drive credentials for the records sync, or `null` until the three
+ * GOOGLE_OAUTH_* Worker secrets are set. They belong to the Google account
+ * that owns the client folders and are never in code. DRIVE_INTAKE_FOLDER_ID
+ * is a folder id, not a secret.
+ */
+export function getDriveConfig(): DriveConfig | null {
+  const env = bindings();
+  const read = (key: keyof Bindings) =>
+    (env[key] ?? process.env[key] ?? '').toString().trim();
+  const clientId = read('GOOGLE_OAUTH_CLIENT_ID');
+  const clientSecret = read('GOOGLE_OAUTH_CLIENT_SECRET');
+  const refreshToken = read('GOOGLE_OAUTH_REFRESH_TOKEN');
+  if (!clientId || !clientSecret || !refreshToken) return null;
+  const intake = read('DRIVE_INTAKE_FOLDER_ID');
+  return {
+    clientId,
+    clientSecret,
+    refreshToken,
+    intakeFolderId: /^[A-Za-z0-9_-]{10,100}$/.test(intake) ? intake : null,
+  };
 }
