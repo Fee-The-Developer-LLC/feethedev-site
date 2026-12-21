@@ -3,7 +3,10 @@ import type { Metadata, Viewport } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { AuthDialogProvider, AuthTrigger } from '@/components/auth/AuthDialog';
-import { HideOnOfferPages } from '@/components/HideOnOfferPages';
+import {
+  HideOnClientPortal,
+  HideOnOfferPages,
+} from '@/components/HideOnOfferPages';
 import { NavLink } from '@/components/NavLink';
 import { SiteHeaderShell } from '@/components/SiteHeaderShell';
 import { clerkAppearance, clerkLocalization } from '@/lib/clerk-appearance';
@@ -257,97 +260,99 @@ function SiteContent({ children }: Readonly<{ children: React.ReactNode }>) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
       />
       {children}
-      <footer className="relative border-t border-white/[0.08] bg-void/90 pt-16">
-        <div className="shell grid gap-10 pb-12 text-sm text-muted sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr]">
-          <div className="space-y-4">
-            <p className="font-display text-lg font-bold text-white">
-              Fee The Developer
-            </p>
-            <p className="ftd-cyan-text font-display text-base font-semibold">
-              Build. Automate. Create. Scale.
-            </p>
-            <p className="max-w-xs leading-6">
-              Veteran-owned web design, software, and automation studio based in
-              Texas. Every price is published.
-            </p>
-            <p className="status-chip">
-              <span aria-hidden="true" className="pulse-dot" />
-              Veteran-owned · Texas
-            </p>
-          </div>
-          <nav aria-label="Footer services" className="space-y-3">
-            <p className="label-mono text-steel">Services</p>
-            <ul className="space-y-2.5">
-              {serviceCategories.map((category) => (
-                <li key={category.id}>
-                  <Link
-                    href={`/services#${category.id}`}
-                    className="hover:text-white"
-                  >
-                    {category.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-          <nav aria-label="Footer navigation" className="space-y-3">
-            <p className="label-mono text-steel">Company</p>
-            <ul className="space-y-2.5">
-              <li>
-                <Link href="/start" className="hover:text-white">
-                  Start a project
-                </Link>
-              </li>
-              <li>
-                <Link href="/work" className="hover:text-white">
-                  Work
-                </Link>
-              </li>
-              <li>
-                <Link href="/pricing" className="hover:text-white">
-                  Pricing
-                </Link>
-              </li>
-              <li>
-                <Link href="/stack" className="hover:text-white">
-                  How we build
-                </Link>
-              </li>
-              {hasClerkKeys && (
+      <HideOnClientPortal>
+        <footer className="relative border-t border-white/[0.08] bg-void/90 pt-16">
+          <div className="shell grid gap-10 pb-12 text-sm text-muted sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr]">
+            <div className="space-y-4">
+              <p className="font-display text-lg font-bold text-white">
+                Fee The Developer
+              </p>
+              <p className="ftd-cyan-text font-display text-base font-semibold">
+                Build. Automate. Create. Scale.
+              </p>
+              <p className="max-w-xs leading-6">
+                Veteran-owned web design, software, and automation studio based
+                in Texas. Every price is published.
+              </p>
+              <p className="status-chip">
+                <span aria-hidden="true" className="pulse-dot" />
+                Veteran-owned · Texas
+              </p>
+            </div>
+            <nav aria-label="Footer services" className="space-y-3">
+              <p className="label-mono text-steel">Services</p>
+              <ul className="space-y-2.5">
+                {serviceCategories.map((category) => (
+                  <li key={category.id}>
+                    <Link
+                      href={`/services#${category.id}`}
+                      className="hover:text-white"
+                    >
+                      {category.name}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+            <nav aria-label="Footer navigation" className="space-y-3">
+              <p className="label-mono text-steel">Company</p>
+              <ul className="space-y-2.5">
                 <li>
-                  <Link
-                    href="/dashboard"
-                    className="text-plasma hover:text-white"
-                  >
-                    Client portal
+                  <Link href="/start" className="hover:text-white">
+                    Start a project
                   </Link>
                 </li>
-              )}
-            </ul>
-          </nav>
-          <div className="space-y-3">
-            <p className="label-mono text-steel">Contact</p>
-            <a
-              href={`mailto:${siteConfig.email}`}
-              className="block hover:text-white"
-            >
-              {siteConfig.email}
-            </a>
-            <a
-              href={`tel:${siteConfig.phone}`}
-              className="block hover:text-white"
-            >
-              {siteConfig.phoneDisplay}
-            </a>
+                <li>
+                  <Link href="/work" className="hover:text-white">
+                    Work
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/pricing" className="hover:text-white">
+                    Pricing
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/stack" className="hover:text-white">
+                    How we build
+                  </Link>
+                </li>
+                {hasClerkKeys && (
+                  <li>
+                    <Link
+                      href="/dashboard"
+                      className="text-plasma hover:text-white"
+                    >
+                      Client portal
+                    </Link>
+                  </li>
+                )}
+              </ul>
+            </nav>
+            <div className="space-y-3">
+              <p className="label-mono text-steel">Contact</p>
+              <a
+                href={`mailto:${siteConfig.email}`}
+                className="block hover:text-white"
+              >
+                {siteConfig.email}
+              </a>
+              <a
+                href={`tel:${siteConfig.phone}`}
+                className="block hover:text-white"
+              >
+                {siteConfig.phoneDisplay}
+              </a>
+            </div>
           </div>
-        </div>
-        <div className="border-t border-white/[0.06]">
-          <div className="shell flex flex-col gap-2 py-6 font-mono text-xs text-steel sm:flex-row sm:items-center sm:justify-between">
-            <p>© {new Date().getFullYear()} Fee The Developer LLC</p>
-            <p>feethedeveloper.com</p>
+          <div className="border-t border-white/[0.06]">
+            <div className="shell flex flex-col gap-2 py-6 font-mono text-xs text-steel sm:flex-row sm:items-center sm:justify-between">
+              <p>© {new Date().getFullYear()} Fee The Developer LLC</p>
+              <p>feethedeveloper.com</p>
+            </div>
           </div>
-        </div>
-      </footer>
+        </footer>
+      </HideOnClientPortal>
     </>
   );
 }
