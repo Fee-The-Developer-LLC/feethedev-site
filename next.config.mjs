@@ -27,10 +27,6 @@ const nextConfig = {
   // otherwise makes Next infer that as the workspace root, which nests the OpenNext
   // standalone output path and breaks `opennextjs-cloudflare build`.
   outputFileTracingRoot: __dirname,
-  experimental: {
-    // Client portal uploads go through server actions (25 MB per upload).
-    serverActions: { bodySizeLimit: '26mb' },
-  },
   async redirects() {
     return [
       {

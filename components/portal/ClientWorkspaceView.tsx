@@ -8,7 +8,6 @@ import { useState } from 'react';
 import {
   sendClientMessage,
   submitChangeRequest,
-  uploadClientFiles,
 } from '@/app/dashboard/actions';
 import { BookingModal } from '@/components/BookingModal';
 import type {
@@ -57,6 +56,7 @@ import {
   UpdatesIcon,
   UploadCloudIcon,
 } from './PortalIcons';
+import { PortalUploadForm } from './PortalUploadForm';
 import { PortalTabBar, type PortalTabId } from './PortalTabBar';
 import { SiteHubPanels } from './SiteHubPanels';
 
@@ -1451,8 +1451,11 @@ export function ClientWorkspaceView({
                         >
                           Request a Change
                         </h2>
-                        <PortalForm
-                          action={submitChangeRequest}
+                        <PortalUploadForm
+                          fileField="attachments"
+                          uploadedBy="client"
+                          saveFirst={submitChangeRequest}
+                          busyLabel="Sending…"
                           submitLabel="Submit Request"
                           variant="plasma"
                           fullWidthSubmit
@@ -1519,7 +1522,8 @@ export function ClientWorkspaceView({
                               </label>
                               <label className={portalLabelClass}>
                                 Attachments (up to{' '}
-                                {PORTAL_LIMITS.filesPerSubmission})
+                                {PORTAL_LIMITS.filesPerSubmission},{' '}
+                                {formatBytes(PORTAL_LIMITS.fileBytes)} each)
                                 <input
                                   name="attachments"
                                   type="file"
@@ -1533,7 +1537,7 @@ export function ClientWorkspaceView({
                               </label>
                             </div>
                           </details>
-                        </PortalForm>
+                        </PortalUploadForm>
                       </section>
                     )}
 
@@ -1555,10 +1559,10 @@ export function ClientWorkspaceView({
                             Media queue
                           </span>
                         </div>
-                        <PortalForm
-                          action={uploadClientFiles}
+                        <PortalUploadForm
+                          fileField="files"
+                          uploadedBy="client"
                           submitLabel="Upload files"
-                          busyLabel="Uploading…"
                           variant="plasma"
                           fullWidthSubmit
                         >
@@ -1579,7 +1583,7 @@ export function ClientWorkspaceView({
                               className={fieldClass}
                             />
                           </label>
-                        </PortalForm>
+                        </PortalUploadForm>
                       </section>
                     )}
 

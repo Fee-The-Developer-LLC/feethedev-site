@@ -42,13 +42,25 @@ export interface R2ObjectBody {
   httpMetadata?: { contentType?: string };
 }
 
+export interface R2UploadedPart {
+  partNumber: number;
+  etag: string;
+}
+
+export interface R2MultipartUpload {
+  uploadId: string;
+  uploadPart(partNumber: number, value: ArrayBuffer): Promise<R2UploadedPart>;
+  complete(parts: R2UploadedPart[]): Promise<{ size: number }>;
+}
+
 export interface R2Bucket {
-  put(
-    key: string,
-    value: ArrayBuffer | ReadableStream | string,
-    options?: { httpMetadata?: { contentType?: string } },
-  ): Promise<unknown>;
   get(key: string): Promise<R2ObjectBody | null>;
+  head(key: string): Promise<{ size: number } | null>;
+  createMultipartUpload(
+    key: string,
+    options?: { httpMetadata?: { contentType?: string } },
+  ): Promise<R2MultipartUpload>;
+  resumeMultipartUpload(key: string, uploadId: string): R2MultipartUpload;
   delete(keys: string | string[]): Promise<void>;
 }
 

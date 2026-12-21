@@ -2,13 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 
-import {
-  checkUploads,
-  getPortalViewer,
-  markMessagesRead,
-  readUploads,
-  storeUploads,
-} from '@/lib/portal/server';
+import { getPortalViewer, markMessagesRead } from '@/lib/portal/server';
 import {
   PORTAL_LIMITS,
   SITE_TAG_PATTERN,
@@ -291,39 +285,6 @@ export async function updateChangeRequest(
     return failed('Could not update the request.');
   }
   return done('Request updated.');
-}
-
-export async function uploadStudioFiles(form: FormData): Promise<ActionResult> {
-  const db = await requireAdmin();
-  if (!db) return denied;
-
-  const projectId = text(form, 'projectId');
-  if (!UUID.test(projectId)) return failed('Pick a project.');
-
-  const project = await db
-    .prepare('select id, client_id from portal_projects where id = ?')
-    .bind(projectId)
-    .first<{ id: string; client_id: string }>();
-  if (!project) return failed('Unknown project.');
-
-  const files = readUploads(form, 'files');
-  if (files.length === 0) return failed('Choose at least one file.');
-  const fileError = checkUploads(files);
-  if (fileError) return failed(fileError);
-
-  try {
-    const count = await storeUploads(files, {
-      clientId: project.client_id,
-      projectId: project.id,
-      note: text(form, 'note', 500) || null,
-      uploadedBy: 'studio',
-    });
-    return done(
-      `${count} file${count === 1 ? '' : 's'} shared with the client.`,
-    );
-  } catch {
-    return failed('The upload did not finish. Try again.');
-  }
 }
 
 /** Studio reply in a client's conversation. */
