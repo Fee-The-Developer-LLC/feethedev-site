@@ -44,18 +44,18 @@ Each has a test in Task 1.
 
 ## Files
 
-| File                                       | Job                                          |
-| ------------------------------------------ | -------------------------------------------- |
-| `lib/portal/services.ts` (new)             | Pure rules. Type-only imports.               |
-| `scripts/portal-services.test.mjs` (new)   | Tests for the rules, against the real prices |
-| `migrations/0006_client_services.sql`(new) | `portal_client_services` table               |
-| `lib/portal/service-view.ts` (new)         | Joins rules to the price list and artwork    |
-| `components/portal/ServicesSection.tsx`    | New. The client section                      |
-| `components/portal/ConnectPanel.tsx`       | New. Address, Copy, Claude and ChatGPT steps |
-| `components/portal/AdminServices.tsx`      | New. The admin section                       |
-| `lib/db/types.ts`, `lib/portal/server.ts`  | Row type, two loaders, lookup-failed flag    |
-| `app/dashboard/admin/actions.ts`           | `addClientService`, `updateClientService`    |
-| `app/dashboard/page.tsx`, `admin/page.tsx`, `ClientWorkspaceView.tsx` | Load and place the sections |
+| File                                                                  | Job                                          |
+| --------------------------------------------------------------------- | -------------------------------------------- |
+| `lib/portal/services.ts` (new)                                        | Pure rules. Type-only imports.               |
+| `scripts/portal-services.test.mjs` (new)                              | Tests for the rules, against the real prices |
+| `migrations/0006_client_services.sql`(new)                            | `portal_client_services` table               |
+| `lib/portal/service-view.ts` (new)                                    | Joins rules to the price list and artwork    |
+| `components/portal/ServicesSection.tsx`                               | New. The client section                      |
+| `components/portal/ConnectPanel.tsx`                                  | New. Address, Copy, Claude and ChatGPT steps |
+| `components/portal/AdminServices.tsx`                                 | New. The admin section                       |
+| `lib/db/types.ts`, `lib/portal/server.ts`                             | Row type, two loaders, lookup-failed flag    |
+| `app/dashboard/admin/actions.ts`                                      | `addClientService`, `updateClientService`    |
+| `app/dashboard/page.tsx`, `admin/page.tsx`, `ClientWorkspaceView.tsx` | Load and place the sections                  |
 
 ---
 
@@ -70,21 +70,56 @@ modify `lib/db/types.ts` and the `portal:test` script in `package.json`.
 // lib/db/types.ts
 type PortalServiceStatus = 'setup' | 'active' | 'paused' | 'ended';
 type PortalClientServiceRow = {
-  id; submission_id; client_id; service_key; service_name: string;
-  title: string | null; status: PortalServiceStatus; link_url: string | null;
+  id;
+  submission_id;
+  client_id;
+  service_key;
+  service_name: string;
+  title: string | null;
+  status: PortalServiceStatus;
+  link_url: string | null;
   features: string | null; // one per line
-  note: string | null; created_at; updated_at: string;
+  note: string | null;
+  created_at;
+  updated_at: string;
 };
 // lib/portal/services.ts
-type ServiceFacts = { name; line; description: string; includes: string[]; price: string; upkeep: string | null; href: string };
+type ServiceFacts = {
+  name;
+  line;
+  description: string;
+  includes: string[];
+  price: string;
+  upkeep: string | null;
+  href: string;
+};
 type FactsFor = (key: string) => ServiceFacts | undefined;
 type ServiceAction =
   | { kind: 'connect'; address: string; signIn: boolean }
   | { kind: 'open'; href: string; label: 'Open' | 'Visit' }
-  | { kind: 'ask' } | { kind: 'projects' };
-type ServiceCard = { id; name; art: string; status: { label: string; tone: 'live' | 'progress' | 'idle' }; features: string[]; description: string | null; note: string | null; action: ServiceAction };
-type Suggestion = { key; name; art; price: string; upkeep: string | null; href: string };
-function parseServiceInput(raw): { ok: true; value } | { ok: false; message: string };
+  | { kind: 'ask' }
+  | { kind: 'projects' };
+type ServiceCard = {
+  id;
+  name;
+  art: string;
+  status: { label: string; tone: 'live' | 'progress' | 'idle' };
+  features: string[];
+  description: string | null;
+  note: string | null;
+  action: ServiceAction;
+};
+type Suggestion = {
+  key;
+  name;
+  art;
+  price: string;
+  upkeep: string | null;
+  href: string;
+};
+function parseServiceInput(
+  raw,
+): { ok: true; value } | { ok: false; message: string };
 function buildServiceCards(rows, projects, factsFor): ServiceCard[];
 function suggestServices(rows, projects, factsFor): Suggestion[];
 function serviceArt(key: string, line?: string): string; // asset id

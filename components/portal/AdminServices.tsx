@@ -15,9 +15,7 @@ import {
   SERVICE_STATUSES,
 } from '@/lib/portal/services';
 
-const optional = (
-  <span className="font-normal text-slate-400">(optional)</span>
-);
+const optional = <span className="font-normal text-slate-400">(optional)</span>;
 
 const statusLabel = (id: string) =>
   SERVICE_STATUSES.find((status) => status.id === id)?.label ?? id;
@@ -152,7 +150,15 @@ export function AdminServices({
           >
             <label className={labelClass}>
               Client
-              <select name="clientId" required className={fieldClass}>
+              {/* No default: a service saved to the wrong client shows them
+                  another company's details. */}
+              <select
+                name="clientId"
+                required
+                defaultValue=""
+                className={fieldClass}
+              >
+                <option value="">Pick a client</option>
                 {clients.map((client) => (
                   <option key={client.id} value={client.id}>
                     {client.display_name} ({client.email})

@@ -1,10 +1,7 @@
 import 'server-only';
 
 import { getAsset } from '@/lib/asset-library';
-import type {
-  PortalClientServiceRow,
-  PortalProjectRow,
-} from '@/lib/db/types';
+import type { PortalClientServiceRow, PortalProjectRow } from '@/lib/db/types';
 import {
   ASSIGNABLE_LINES,
   MCP_SERVICES,
@@ -40,22 +37,14 @@ const withImage = <T extends { art: string }>(item: T): T => ({
   art: getAsset(item.art).src,
 });
 
-/**
- * Pass null for anything that could not be read. The automatic cards still
- * show, but nothing is offered: the client may already have it.
- */
+/** Pass null for anything that could not be read; see lib/portal/services.ts. */
 export function servicesView(
   rows: PortalClientServiceRow[] | null,
   projects: PortalProjectRow[] | null,
 ): ServicesView {
   return {
-    cards: buildServiceCards(rows ?? [], projects ?? [], factsFor).map(
-      withImage,
-    ),
-    suggestions:
-      rows && projects
-        ? suggestServices(rows, projects, factsFor).map(withImage)
-        : [],
+    cards: buildServiceCards(rows, projects, factsFor).map(withImage),
+    suggestions: suggestServices(rows, projects, factsFor).map(withImage),
   };
 }
 

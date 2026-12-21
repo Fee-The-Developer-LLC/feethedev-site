@@ -271,15 +271,18 @@ function websiteCard(projects: ProjectSite[]): ServiceCard | null {
   };
 }
 
-/** Assigned services first (oldest first), then the MCP, then the website. */
+/**
+ * Assigned services first (oldest first), then the MCP, then the website.
+ * Null means that part could not be read; the automatic MCP card still shows.
+ */
 export function buildServiceCards(
-  rows: PortalClientServiceRow[],
-  projects: ProjectSite[],
+  rows: PortalClientServiceRow[] | null,
+  projects: ProjectSite[] | null,
   factsFor: FactsFor,
 ): ServiceCard[] {
-  const website = websiteCard(projects);
+  const website = websiteCard(projects ?? []);
   return [
-    ...rows
+    ...(rows ?? [])
       .filter((row) => row.status !== 'ended')
       .map((row) => assignedCard(row, factsFor)),
     FTD_MCP_CARD,
@@ -296,12 +299,16 @@ const SUGGESTED = [
   'business-analytics-dashboard',
 ];
 
-/** Up to three published services the client does not have yet. */
+/**
+ * Up to three published services the client does not have yet. Nothing when
+ * either list is null (unreadable): they may already have what we would offer.
+ */
 export function suggestServices(
-  rows: PortalClientServiceRow[],
-  projects: ProjectSite[],
+  rows: PortalClientServiceRow[] | null,
+  projects: ProjectSite[] | null,
   factsFor: FactsFor,
 ): Suggestion[] {
+  if (!rows || !projects) return [];
   const owned = new Set(
     rows.filter((row) => row.status !== 'ended').map((row) => row.service_key),
   );
@@ -339,13 +346,14 @@ function linkProblem(link: string, isMcp: boolean): string | null {
   if (link.length > SERVICE_LIMITS.link) {
     return `Keep the link under ${SERVICE_LIMITS.link} characters.`;
   }
-  let url: URL;
+  // new URL() quietly repairs 'https:a.test', so check the text itself too.
+  let url: URL | null = null;
   try {
-    url = new URL(link);
+    if (/^https:\/\//i.test(link)) url = new URL(link);
   } catch {
-    return 'The link must start with https://';
+    // Not a link at all; refused below.
   }
-  if (url.protocol !== 'https:') return 'The link must start with https://';
+  if (!url) return 'The link must start with https://';
   if (url.username || url.password) {
     return 'Remove the username and password from the link.';
   }

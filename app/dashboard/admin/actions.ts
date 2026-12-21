@@ -301,7 +301,10 @@ function serviceFields(form: FormData, serviceKey: string) {
   });
 }
 
-/** Adds a service to a client. A repeated submission stores one record. */
+/**
+ * Adds a service to a client. A repeated submission stores one record; if the
+ * form was corrected before the retry, the correction wins.
+ */
 export async function addClientService(form: FormData): Promise<ActionResult> {
   const db = await requireAdmin();
   if (!db) return denied;
@@ -332,7 +335,16 @@ export async function addClientService(form: FormData): Promise<ActionResult> {
           (id, submission_id, client_id, service_key, service_name, title,
            status, link_url, features, note, created_at, updated_at)
          values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-         on conflict (submission_id) do nothing`,
+         on conflict (submission_id) do update set
+           client_id = excluded.client_id,
+           service_key = excluded.service_key,
+           service_name = excluded.service_name,
+           title = excluded.title,
+           status = excluded.status,
+           link_url = excluded.link_url,
+           features = excluded.features,
+           note = excluded.note,
+           updated_at = excluded.updated_at`,
       )
       .bind(
         crypto.randomUUID(),

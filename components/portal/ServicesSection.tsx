@@ -14,7 +14,7 @@ import { ArrowIcon, ChevronDownIcon, ExternalLinkIcon } from './PortalIcons';
 const FEATURES_SHOWN = 5;
 
 const cardClass =
-  'flex min-w-0 flex-col overflow-hidden rounded-xl border border-white/[0.08] bg-card/85 backdrop-blur-md';
+  'flex min-w-0 overflow-hidden rounded-xl border border-white/[0.08] bg-card/85 backdrop-blur-md';
 
 const gridClass = 'grid items-start gap-4 sm:grid-cols-2 2xl:grid-cols-3';
 
@@ -27,9 +27,9 @@ const toneClass: Record<ServiceCard['status']['tone'], string> = {
   idle: 'border-white/15 bg-white/[0.06] text-slate-300',
 };
 
-function Illustration({ src }: { src: string }) {
+function Illustration({ src, className }: { src: string; className: string }) {
   return (
-    <div className="relative aspect-[16/9] bg-void">
+    <div className={cn('relative bg-void', className)}>
       <Image
         src={src}
         alt=""
@@ -41,7 +41,13 @@ function Illustration({ src }: { src: string }) {
   );
 }
 
-function ServiceArticle({ card }: { card: ServiceCard }) {
+function ServiceArticle({
+  card,
+  askHref,
+}: {
+  card: ServiceCard;
+  askHref: string;
+}) {
   const [connectOpen, setConnectOpen] = useState(false);
   const [allFeatures, setAllFeatures] = useState(false);
   const panelId = useId();
@@ -51,8 +57,8 @@ function ServiceArticle({ card }: { card: ServiceCard }) {
   const forName = <span className="sr-only"> ({card.name})</span>;
 
   return (
-    <li className={cardClass}>
-      <Illustration src={card.art} />
+    <li className={cn(cardClass, 'flex-col')}>
+      <Illustration src={card.art} className="aspect-[16/9]" />
       <div className="flex flex-1 flex-col gap-3 p-4">
         <div className="space-y-2">
           <h3 className="break-words font-display text-base font-semibold text-silver">
@@ -153,7 +159,7 @@ function ServiceArticle({ card }: { card: ServiceCard }) {
             </a>
           )}
           {action.kind === 'ask' && (
-            <a href="#messages" className={actionClass}>
+            <a href={askHref} className={actionClass}>
               <span>
                 Ask about this
                 {forName}
@@ -171,11 +177,15 @@ function ServiceArticle({ card }: { card: ServiceCard }) {
   );
 }
 
+// Offers stay compact on phones, so messages are not pushed far down.
 function SuggestionItem({ item }: { item: Suggestion }) {
   return (
-    <li className={cardClass}>
-      <Illustration src={item.art} />
-      <div className="flex flex-1 flex-col gap-3 p-4">
+    <li className={cn(cardClass, 'sm:flex-col')}>
+      <Illustration
+        src={item.art}
+        className="w-24 shrink-0 sm:aspect-[16/9] sm:w-full"
+      />
+      <div className="flex min-w-0 flex-1 flex-col gap-3 p-4">
         <h4 className="font-display text-base font-semibold text-silver">
           {item.name}
         </h4>
@@ -203,7 +213,14 @@ function SuggestionItem({ item }: { item: Suggestion }) {
  * What the client has and up to three things they could add. The rules live in
  * lib/portal/services.ts; this only draws the result.
  */
-export function ServicesSection({ cards, suggestions }: ServicesView) {
+export function ServicesSection({
+  cards,
+  suggestions,
+  askHref = '#messages',
+}: ServicesView & {
+  /** Where "Ask about this" goes on a page with no messages section. */
+  askHref?: string;
+}) {
   return (
     <section
       id="services"
@@ -218,7 +235,7 @@ export function ServicesSection({ cards, suggestions }: ServicesView) {
       </h2>
       <ul className={gridClass}>
         {cards.map((card) => (
-          <ServiceArticle key={card.id} card={card} />
+          <ServiceArticle key={card.id} card={card} askHref={askHref} />
         ))}
       </ul>
 

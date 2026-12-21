@@ -46,7 +46,9 @@ export function ConnectPanel({
       if (addressRef.current) {
         window.getSelection()?.selectAllChildren(addressRef.current);
       }
-      setCopyResult('Could not copy. The address is selected, copy it by hand.');
+      setCopyResult(
+        'Could not copy. The address is selected, copy it by hand.',
+      );
     }
   };
 
@@ -112,9 +114,12 @@ export function ConnectPanel({
           <li>Select the plus button, then Add custom MCP server.</li>
           <li>Enter a name and paste the address under Connection.</li>
           <li>
-            For authentication choose{' '}
-            {signIn ? 'OAuth' : 'No authentication'}, read the risk warning,
-            then select Create as a plugin.
+            For authentication choose {signIn ? 'OAuth' : 'No authentication'}.
+            Read the risk warning, check I understand and want to continue, then
+            select Create as a plugin.
+          </li>
+          <li>
+            Install the new plugin, start a chat, then type @ and pick it.
           </li>
         </ol>
         <p className="mt-1 text-xs leading-5 text-muted">

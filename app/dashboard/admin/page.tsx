@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 
+import { AdminServices } from '@/components/portal/AdminServices';
 import { MessageThread } from '@/components/portal/MessageThread';
 import {
   PortalForm,
@@ -14,6 +15,7 @@ import {
   getPortalViewer,
   loadAdminMessages,
   loadAdminOverview,
+  loadAdminServices,
 } from '@/lib/portal/server';
 import {
   PRIORITY_LABELS,
@@ -54,9 +56,10 @@ export default async function PortalAdminPage() {
   if (!viewer) redirect('/sign-in?redirect_url=/dashboard/admin');
   if (!viewer.isAdmin) notFound();
 
-  const [overview, thread] = await Promise.all([
+  const [overview, thread, services] = await Promise.all([
     loadAdminOverview(),
     loadAdminMessages(),
+    loadAdminServices(),
   ]);
   if (!overview) {
     return (
@@ -602,6 +605,13 @@ export default async function PortalAdminPage() {
             ))}
           </ul>
         </section>
+
+        <AdminServices
+          clients={clients}
+          services={services}
+          className={panel}
+          eyebrowClassName={eyebrow}
+        />
 
         <section aria-labelledby="client-heading" className={panel}>
           <p className={eyebrow}>Access</p>

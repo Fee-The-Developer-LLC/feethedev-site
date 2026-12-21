@@ -1,6 +1,6 @@
 # "Your services" on the client dashboard (stage 1 of 3)
 
-Status: waiting for King Fee's approval. Nothing is built.
+Status: approved by King Fee on 2026-12-21. Built and tested locally; not live.
 
 ## Why
 

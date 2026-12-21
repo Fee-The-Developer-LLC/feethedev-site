@@ -117,10 +117,7 @@ test('features fall back from typed, to included, to the description', () => {
   assert.equal(typed.description, null);
   assert.equal(included.features.length, 4);
   assert.deepEqual(described.features, []);
-  assert.equal(
-    described.description,
-    factsFor('cloud-management').description,
-  );
+  assert.equal(described.description, factsFor('cloud-management').description);
 });
 
 test('the button matches the service and whether it has a link', () => {
@@ -245,6 +242,15 @@ test('any care plan or an ongoing care project covers maintenance', () => {
   );
 });
 
+test('offers nothing when services or projects could not be read', () => {
+  assert.deepEqual(suggestServices(null, [], factsFor), []);
+  assert.deepEqual(suggestServices([], null, factsFor), []);
+  assert.deepEqual(
+    buildServiceCards(null, null, factsFor).map((c) => c.id),
+    ['ftd-mcp'],
+  );
+});
+
 test('never suggests something that is not on the price list', () => {
   assert.deepEqual(
     suggestServices([], [], () => undefined),
@@ -289,6 +295,8 @@ test('refuses links that are not https or that carry a login', () => {
     'http://a.test',
     'javascript:alert(1)',
     'a.test',
+    'https:a.test',
+    'https:/a.test/mcp',
     'https://user:pass@a.test',
     'https://user@a.test',
   ]) {
@@ -342,6 +350,7 @@ test('every service King Fee can assign has artwork without people', () => {
     assert.equal(asset.category, 'graphics', key);
   }
   for (const card of cards([], [project('https://a.test')])) {
-    assert.ok(assets.some((entry) => entry.id === card.art));
+    const asset = assets.find((entry) => entry.id === card.art);
+    assert.equal(asset?.category, 'graphics', card.name);
   }
 });
