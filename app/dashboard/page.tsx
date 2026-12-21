@@ -9,12 +9,15 @@ import {
   ArrowIcon,
   ClientWorkspaceView,
 } from '@/components/portal/ClientWorkspaceView';
+import { ServicesSection } from '@/components/portal/ServicesSection';
 import {
   getPortalViewer,
   loadClientMessages,
+  loadClientServices,
   loadClientWorkspace,
   markMessagesRead,
 } from '@/lib/portal/server';
+import { servicesView } from '@/lib/portal/service-view';
 import { loadProjectInsights } from '@/lib/portal/site-insights';
 import { siteConfig } from '@/lib/site-config';
 
@@ -38,12 +41,18 @@ export default async function DashboardPage() {
   const viewer = await getPortalViewer();
   if (!viewer) redirect('/sign-in?redirect_url=/dashboard');
 
+  // An account with no client record starts from the automatic cards. When the
+  // client record or its workspace cannot be read, nothing is offered.
+  let services = servicesView(viewer.clientLookupFailed ? null : [], []);
+
   if (viewer.client) {
     const clientId = viewer.client.id;
-    const [workspace, thread] = await Promise.all([
+    const [workspace, thread, serviceRows] = await Promise.all([
       loadClientWorkspace(clientId),
       loadClientMessages(clientId),
+      loadClientServices(clientId),
     ]);
+    services = servicesView(serviceRows, workspace?.projects ?? null);
     if (workspace) {
       const insights = await loadProjectInsights(workspace.projects);
       // The rows above keep their unread state, so this visit still shows
@@ -57,6 +66,7 @@ export default async function DashboardPage() {
           firstName={viewer.firstName}
           workspace={workspace}
           insights={insights}
+          services={services}
           thread={thread}
           isAdmin={viewer.isAdmin}
         />
@@ -196,6 +206,11 @@ export default async function DashboardPage() {
                 )}
               </div>
             </section>
+
+            <ServicesSection
+              {...services}
+              askHref={`mailto:${siteConfig.email}`}
+            />
 
             <BookingCalendar />
 

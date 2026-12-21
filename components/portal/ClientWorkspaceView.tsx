@@ -17,6 +17,7 @@ import type {
 } from '@/lib/db/types';
 import { mediaKind } from '@/lib/portal/media';
 import type { ClientWorkspace, PortalThread } from '@/lib/portal/server';
+import type { ServicesView } from '@/lib/portal/service-view';
 import {
   PORTAL_LIMITS,
   PRIORITY_LABELS,
@@ -59,6 +60,7 @@ import {
 } from './PortalIcons';
 import { PortalUploadForm } from './PortalUploadForm';
 import { PortalTabBar, type PortalTabId } from './PortalTabBar';
+import { ServicesSection } from './ServicesSection';
 import { SiteHubPanels } from './SiteHubPanels';
 
 export { ArrowIcon };
@@ -256,6 +258,7 @@ export function ClientWorkspaceView({
   firstName,
   workspace,
   insights,
+  services,
   thread,
   isAdmin,
 }: {
@@ -263,6 +266,7 @@ export function ClientWorkspaceView({
   firstName: string | null;
   workspace: ClientWorkspace;
   insights: Record<string, ProjectInsight>;
+  services: ServicesView;
   thread: PortalThread;
   isAdmin: boolean;
 }) {
@@ -1023,6 +1027,10 @@ export function ClientWorkspaceView({
                         </>
                       )}
                     </div>
+
+                    {/* Services belong to the client, so the project switcher
+                        does not change them. */}
+                    <ServicesSection {...services} />
 
                     {/* 2. Messages Preview Card (Stitch zip0 compact rhythm + Quick Reply) */}
                     <section

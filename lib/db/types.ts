@@ -172,3 +172,25 @@ export type DriveSyncRow = {
   created_at: string;
   synced_at: string | null;
 };
+
+// Services a client has (migrations/0006_client_services.sql).
+
+export type PortalServiceStatus = 'setup' | 'active' | 'paused' | 'ended';
+
+export type PortalClientServiceRow = {
+  id: string;
+  submission_id: string;
+  client_id: string;
+  /** A pricing-catalog slug, or an MCP key from lib/portal/services.ts. */
+  service_key: string;
+  /** The name when it was added, used if the service leaves the price list. */
+  service_name: string;
+  title: string | null;
+  status: PortalServiceStatus;
+  link_url: string | null;
+  /** One feature per line. */
+  features: string | null;
+  note: string | null;
+  created_at: string;
+  updated_at: string;
+};
