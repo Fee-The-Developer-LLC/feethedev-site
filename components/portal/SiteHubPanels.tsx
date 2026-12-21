@@ -51,8 +51,8 @@ export function CheckChip({
   );
 }
 
-const cardClass =
-  'aether-card p-5 sm:p-6 shadow-[0_12px_32px_rgba(0,0,0,0.28)]';
+const panelClass =
+  'rounded-xl border border-white/[0.08] bg-card/85 p-6 backdrop-blur-md';
 
 /**
  * The client's live site at a glance, in four honest panels: Website, Site
@@ -92,12 +92,12 @@ export function SiteHubPanels({
     : 'unknown';
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       {/* 1. Website Panel */}
       <section
         id="website-panel"
         aria-labelledby={`website-${project.id}`}
-        className={cn(cardClass, 'scroll-mt-24')}
+        className={cn(panelClass, 'scroll-mt-20')}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -136,7 +136,7 @@ export function SiteHubPanels({
                 href={siteUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-lg border border-white/15 bg-white/[0.06] px-3.5 py-2 text-xs font-semibold text-silver transition hover:border-plasma/50 hover:text-plasma focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma"
+                className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-lg border border-white/15 bg-white/[0.05] px-3.5 py-2 text-xs font-semibold text-silver transition hover:border-plasma/50 hover:text-plasma focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma"
               >
                 <span>Open site</span>
                 <ExternalLinkIcon className="h-3.5 w-3.5" />
@@ -144,7 +144,7 @@ export function SiteHubPanels({
               </a>
               <a
                 href="#request-change"
-                className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-void/60 px-3.5 py-2 text-xs font-semibold text-plasma transition hover:border-plasma/40 hover:bg-plasma/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma"
+                className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-void/70 px-3.5 py-2 text-xs font-semibold text-plasma transition hover:border-plasma/40 hover:bg-plasma/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma"
               >
                 <EditNoteIcon className="h-3.5 w-3.5" />
                 <span>Request change</span>
@@ -162,7 +162,7 @@ export function SiteHubPanels({
       <section
         id="site-wellness-panel"
         aria-labelledby={`wellness-${project.id}`}
-        className={cn(cardClass, 'scroll-mt-24')}
+        className={cn(panelClass, 'scroll-mt-20')}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2
@@ -237,7 +237,7 @@ export function SiteHubPanels({
       <section
         id="analytics"
         aria-labelledby={`analytics-${project.id}`}
-        className={cn(cardClass, 'scroll-mt-24')}
+        className={cn(panelClass, 'scroll-mt-20')}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2
@@ -260,7 +260,7 @@ export function SiteHubPanels({
         {analytics ? (
           <>
             <dl className="mt-4 grid grid-cols-2 gap-3">
-              <div className="rounded-xl border border-white/[0.07] bg-void/70 p-3">
+              <div className="rounded-lg border border-white/[0.07] bg-void/80 p-3">
                 <dt className="font-mono text-[10px] uppercase tracking-[0.08em] text-muted">
                   Page views
                 </dt>
@@ -268,7 +268,7 @@ export function SiteHubPanels({
                   {numberFormat.format(analytics.pageViews)}
                 </dd>
               </div>
-              <div className="rounded-xl border border-white/[0.07] bg-void/70 p-3">
+              <div className="rounded-lg border border-white/[0.07] bg-void/80 p-3">
                 <dt className="font-mono text-[10px] uppercase tracking-[0.08em] text-muted">
                   Visits
                 </dt>
@@ -289,7 +289,7 @@ export function SiteHubPanels({
                   </span>
                 </div>
                 <div
-                  className="flex h-14 items-end gap-[2px] rounded-lg border border-white/[0.06] bg-void/60 p-2"
+                  className="flex h-14 items-end gap-[2px] rounded-lg border border-white/[0.06] bg-void/70 p-2"
                   role="img"
                   aria-label={`Daily page views over the last ${analytics.days} days. A table of the daily numbers follows.`}
                 >
@@ -308,7 +308,7 @@ export function SiteHubPanels({
                   <summary className="inline-flex min-h-10 cursor-pointer items-center font-mono text-xs text-plasma hover:text-silver focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma">
                     View daily page views
                   </summary>
-                  <div className="mt-2 max-h-56 overflow-y-auto rounded-lg border border-white/[0.07] bg-void/80 p-2.5">
+                  <div className="mt-2 max-h-56 overflow-y-auto rounded-lg border border-white/[0.07] bg-void/85 p-2.5">
                     <table className="w-full text-left text-xs text-slate-300">
                       <caption className="sr-only">
                         Page views for each of the last {analytics.days} days
@@ -414,7 +414,7 @@ export function SiteHubPanels({
 
       {/* 4. Optional Shared Folder Panel */}
       {drive && (
-        <section aria-labelledby={`drive-${project.id}`} className={cardClass}>
+        <section aria-labelledby={`drive-${project.id}`} className={panelClass}>
           <div className="flex items-center justify-between gap-2">
             <h2
               id={`drive-${project.id}`}
