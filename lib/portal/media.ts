@@ -51,7 +51,6 @@ export function stageFiles(
   const accepted: File[] = [];
   const problems: StagedProblem[] = [];
   let count = alreadyStaged.length;
-  let bytes = alreadyStaged.reduce((sum, file) => sum + file.size, 0);
 
   for (const file of incoming) {
     const ext = fileExtension(file.name);
@@ -83,16 +82,8 @@ export function stageFiles(
       });
       continue;
     }
-    if (bytes + file.size > PORTAL_LIMITS.submissionBytes) {
-      problems.push({
-        name: file.name,
-        message: `"${file.name}" was not added. One upload can total ${formatBytes(PORTAL_LIMITS.submissionBytes)}; send the rest in a second upload.`,
-      });
-      continue;
-    }
     accepted.push(file);
     count += 1;
-    bytes += file.size;
   }
   return { accepted, problems };
 }

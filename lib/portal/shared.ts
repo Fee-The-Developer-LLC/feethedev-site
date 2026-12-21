@@ -13,7 +13,6 @@ import type {
 export const PORTAL_LIMITS = {
   fileBytes: 25 * 1024 * 1024,
   filesPerSubmission: 5,
-  submissionBytes: 25 * 1024 * 1024,
   titleChars: 200,
   detailsChars: 5000,
   noteChars: 500,
@@ -166,7 +165,7 @@ export type ProjectInsight = {
 };
 
 export type ActionResult =
-  | { ok: true; message: string }
+  | { ok: true; message: string; id?: string }
   | { ok: false; message: string; fields?: string[] };
 
 export function formatBytes(bytes: number): string {

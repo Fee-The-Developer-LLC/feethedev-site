@@ -2,7 +2,7 @@ import 'server-only';
 
 import { currentUser } from '@clerk/nextjs/server';
 
-import { getDb, getUploadsBucket, nowIso, placeholders } from '@/lib/db';
+import { getDb, nowIso, placeholders } from '@/lib/db';
 import type {
   PortalChangeRequestRow,
   PortalClientRow,
@@ -11,8 +11,6 @@ import type {
   PortalProjectRow,
   PortalUpdateRow,
 } from '@/lib/db/types';
-
-import { ALLOWED_UPLOADS, PORTAL_LIMITS } from './shared';
 
 /**
  * Studio accounts that can manage every client. Set PORTAL_ADMIN_EMAILS as a
@@ -279,108 +277,4 @@ export async function markMessagesRead(
   } catch (error) {
     console.error('[portal] mark read failed', error);
   }
-}
-
-/** Pulls real File entries out of a form field, ignoring empty pickers. */
-export function readUploads(form: FormData, field: string): File[] {
-  return form
-    .getAll(field)
-    .filter((entry): entry is File => entry instanceof File && entry.size > 0);
-}
-
-/** Validates files before anything is written. Returns an error message or null. */
-export function checkUploads(files: File[]): string | null {
-  if (files.length > PORTAL_LIMITS.filesPerSubmission) {
-    return `Attach up to ${PORTAL_LIMITS.filesPerSubmission} files at a time.`;
-  }
-  let total = 0;
-  for (const file of files) {
-    total += file.size;
-    if (file.size > PORTAL_LIMITS.fileBytes) {
-      return `${file.name} is over the 25 MB limit.`;
-    }
-    const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
-    if (!ALLOWED_UPLOADS[ext]) {
-      return `${file.name} is not a supported file type.`;
-    }
-  }
-  if (total > PORTAL_LIMITS.submissionBytes) {
-    return 'Files in one upload must total 25 MB or less.';
-  }
-  return null;
-}
-
-function safeName(name: string): string {
-  const cleaned = name
-    .normalize('NFKD')
-    .replace(/[^\w.\- ]+/g, '')
-    .replace(/\s+/g, '-')
-    .slice(-120);
-  return cleaned || 'file';
-}
-
-/**
- * Stores already-validated files in the private R2 bucket and records them in
- * D1. Returns how many were stored.
- */
-export async function storeUploads(
-  files: File[],
-  context: {
-    clientId: string;
-    projectId: string;
-    changeRequestId?: string | null;
-    note?: string | null;
-    uploadedBy: 'client' | 'studio';
-  },
-): Promise<number> {
-  const db = getDb();
-  const bucket = getUploadsBucket();
-  if (!db || !bucket) throw new Error('storage_unavailable');
-
-  let stored = 0;
-  for (const file of files) {
-    const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
-    const contentType = ALLOWED_UPLOADS[ext];
-    const id = crypto.randomUUID();
-    const path = `${context.clientId}/${context.projectId}/${id}-${safeName(file.name)}`;
-
-    try {
-      await bucket.put(path, await file.arrayBuffer(), {
-        httpMetadata: { contentType },
-      });
-    } catch (error) {
-      console.error('[portal] upload failed', error);
-      throw new Error('upload_failed');
-    }
-
-    try {
-      await db
-        .prepare(
-          `insert into portal_files
-            (id, project_id, client_id, change_request_id, storage_path,
-             file_name, content_type, size_bytes, note, uploaded_by, created_at)
-           values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        )
-        .bind(
-          id,
-          context.projectId,
-          context.clientId,
-          context.changeRequestId ?? null,
-          path,
-          file.name.slice(0, 200),
-          contentType,
-          file.size,
-          context.note ?? null,
-          context.uploadedBy,
-          nowIso(),
-        )
-        .run();
-    } catch (error) {
-      await bucket.delete(path);
-      console.error('[portal] file record failed', error);
-      throw new Error('upload_failed');
-    }
-    stored += 1;
-  }
-  return stored;
 }

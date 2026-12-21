@@ -71,8 +71,7 @@ function makeStaged(file: File): Staged {
  * Media center file picker for the dashboard upload form. It keeps a visible
  * list of the files that will be sent (stills, videos and documents), checks
  * each one against the portal limits before anything is sent, and writes the
- * list back into one native `files` input so the existing server action and
- * its own validation handle the upload unchanged.
+ * list back into one native `files` input that PortalUploadForm reads.
  */
 export function MediaUploader() {
   const inputRef = useRef<HTMLInputElement>(null);

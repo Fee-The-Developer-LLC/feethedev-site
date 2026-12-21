@@ -149,7 +149,9 @@ Supabase has been removed. Client records, project intakes, the client portal
 and the service catalog live in D1 database `feethedev-db` (binding `DB`).
 Portal uploads live in the private R2 bucket `feethedev-client-uploads`
 (binding `UPLOADS`) and are downloaded only through `/api/portal/files/[id]`,
-which checks the Clerk session. Auth is Clerk. There are no database
+which checks the Clerk session. The browser sends each file (up to 25 MB, 5 per
+form) in 5 MB parts to `/api/portal/uploads/[id]`, which joins them with an R2
+multipart upload, so the Worker never holds a whole file. Auth is Clerk. There are no database
 credentials: access is by Worker binding only.
 
 - Schema and seed: `migrations/` (`0001_init.sql`, `0002_seed_service_catalog.sql`,

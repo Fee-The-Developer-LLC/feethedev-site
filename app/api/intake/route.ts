@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getDb, nowIso } from '@/lib/db';
 import { INTAKE_LIMITS, validateIntake } from '@/lib/intake';
-import { siteConfig } from '@/lib/site-config';
+import { isSameOrigin } from '@/lib/same-origin';
 
 // Persists /start project intakes to Cloudflare D1 `project_intakes`.
 // The table is reachable only through the Worker's DB binding.
@@ -12,20 +12,6 @@ function json(body: Record<string, unknown>, status: number) {
     status,
     headers: { 'Cache-Control': 'no-store' },
   });
-}
-
-function isSameOrigin(request: Request): boolean {
-  const origin = request.headers.get('origin');
-  if (!origin) return false;
-  try {
-    const originHost = new URL(origin).host;
-    return (
-      originHost === request.headers.get('host') ||
-      originHost === new URL(siteConfig.siteUrl).host
-    );
-  } catch {
-    return false;
-  }
 }
 
 /** Flags ride on `source` so no table change is needed. */

@@ -2,12 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 
-import {
-  checkUploads,
-  getPortalViewer,
-  readUploads,
-  storeUploads,
-} from '@/lib/portal/server';
+import { getPortalViewer } from '@/lib/portal/server';
 import { notifyStudioOfClientMessage } from '@/lib/portal/notify';
 import { PORTAL_LIMITS, type ActionResult } from '@/lib/portal/shared';
 import { getDb, nowIso } from '@/lib/db';
@@ -78,18 +73,12 @@ export async function submitChangeRequest(
       ? 'high'
       : priorityInput;
 
-  const files = readUploads(form, 'attachments');
-  const fileError = checkUploads(files);
-  if (fileError)
-    return { ok: false, message: fileError, fields: ['attachments'] };
-
-  const requestId = crypto.randomUUID();
   const now = nowIso();
-  let isNew = false;
+  let saved: { id: string } | null;
   try {
     // A repeated submission_id (double submit) inserts nothing; any other
     // constraint failure throws and is reported to the client.
-    const result = await access.db
+    await access.db
       .prepare(
         `insert into portal_change_requests
           (id, submission_id, project_id, client_id, title, details, page_url,
@@ -98,7 +87,7 @@ export async function submitChangeRequest(
          on conflict (submission_id) do nothing`,
       )
       .bind(
-        requestId,
+        crypto.randomUUID(),
         submissionId,
         access.projectId,
         access.client.id,
@@ -111,7 +100,13 @@ export async function submitChangeRequest(
         now,
       )
       .run();
-    isNew = (result.meta.changes ?? 0) > 0;
+    // The id lets the browser attach files, also after a repeated submit.
+    saved = await access.db
+      .prepare(
+        'select id from portal_change_requests where submission_id = ? and client_id = ?',
+      )
+      .bind(submissionId, access.client.id)
+      .first<{ id: string }>();
   } catch (error) {
     console.error('[portal] change request failed', error);
     return {
@@ -120,66 +115,16 @@ export async function submitChangeRequest(
     };
   }
 
-  if (isNew && files.length > 0) {
-    try {
-      await storeUploads(files, {
-        clientId: access.client.id,
-        projectId: access.projectId,
-        changeRequestId: requestId,
-        uploadedBy: 'client',
-      });
-    } catch {
-      revalidatePath('/dashboard');
-      return {
-        ok: false,
-        message:
-          'Your request was saved, but the attachments did not upload. Add them under Files.',
-      };
-    }
+  if (!saved) {
+    return { ok: false, message: 'Refresh the page and try again.' };
   }
 
   revalidatePath('/dashboard');
   return {
     ok: true,
+    id: saved.id,
     message: 'Request received. You will see its status change here.',
   };
-}
-
-export async function uploadClientFiles(form: FormData): Promise<ActionResult> {
-  const access = await authorizeProject(text(form, 'projectId'));
-  if (!access) {
-    return { ok: false, message: 'Your session expired. Sign in again.' };
-  }
-
-  const files = readUploads(form, 'files');
-  if (files.length === 0) {
-    return {
-      ok: false,
-      message: 'Choose at least one file.',
-      fields: ['files'],
-    };
-  }
-  const fileError = checkUploads(files);
-  if (fileError) return { ok: false, message: fileError, fields: ['files'] };
-
-  const note = text(form, 'note').slice(0, PORTAL_LIMITS.noteChars) || null;
-
-  try {
-    const count = await storeUploads(files, {
-      clientId: access.client.id,
-      projectId: access.projectId,
-      note,
-      uploadedBy: 'client',
-    });
-    revalidatePath('/dashboard');
-    return {
-      ok: true,
-      message: `${count} file${count === 1 ? '' : 's'} uploaded.`,
-    };
-  } catch {
-    revalidatePath('/dashboard');
-    return { ok: false, message: 'The upload did not finish. Try again.' };
-  }
 }
 
 export async function sendClientMessage(form: FormData): Promise<ActionResult> {

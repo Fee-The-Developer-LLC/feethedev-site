@@ -8,6 +8,7 @@ import {
   fieldClass,
   labelClass,
 } from '@/components/portal/PortalForm';
+import { PortalUploadForm } from '@/components/portal/PortalUploadForm';
 import type { PortalMessageRow } from '@/lib/db/types';
 import {
   getPortalViewer,
@@ -31,7 +32,6 @@ import {
   sendStudioMessage,
   updateChangeRequest,
   updatePortalProject,
-  uploadStudioFiles,
 } from './actions';
 
 export const metadata: Metadata = {
@@ -477,10 +477,10 @@ export default async function PortalAdminPage() {
               Create a project first.
             </p>
           ) : (
-            <PortalForm
-              action={uploadStudioFiles}
+            <PortalUploadForm
+              fileField="files"
+              uploadedBy="studio"
               submitLabel="Upload"
-              busyLabel="Uploading…"
               className="mt-5"
             >
               {projectSelect}
@@ -499,7 +499,7 @@ export default async function PortalAdminPage() {
                 Note
                 <input name="note" maxLength={500} className={fieldClass} />
               </label>
-            </PortalForm>
+            </PortalUploadForm>
           )}
         </section>
 
