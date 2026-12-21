@@ -6,6 +6,7 @@ import { getDb, nowIso, placeholders } from '@/lib/db';
 import type {
   PortalChangeRequestRow,
   PortalClientRow,
+  PortalClientServiceRow,
   PortalFileRow,
   PortalMessageRow,
   PortalProjectRow,
@@ -32,6 +33,8 @@ export type PortalViewer = {
   verifiedEmails: string[];
   isAdmin: boolean;
   client: PortalClientRow | null;
+  /** True when `client` is null because the lookup failed, not for lack of one. */
+  clientLookupFailed: boolean;
 };
 
 export type PortalFileView = PortalFileRow & { downloadUrl: string | null };
@@ -62,10 +65,12 @@ export async function getPortalViewer(): Promise<PortalViewer | null> {
     verifiedEmails,
     isAdmin: verifiedEmails.some((email) => adminEmails.has(email)),
     client: null,
+    clientLookupFailed: false,
   };
 
+  if (verifiedEmails.length === 0) return viewer;
   const db = getDb();
-  if (!db || verifiedEmails.length === 0) return viewer;
+  if (!db) return { ...viewer, clientLookupFailed: true };
 
   let row: (Omit<PortalClientRow, 'active'> & { active: number }) | null;
   try {
@@ -79,7 +84,7 @@ export async function getPortalViewer(): Promise<PortalViewer | null> {
       .first();
   } catch (error) {
     console.error('[portal] client lookup failed', error);
-    return viewer;
+    return { ...viewer, clientLookupFailed: true };
   }
   if (!row) return viewer;
 
@@ -202,6 +207,50 @@ export async function loadAdminOverview(): Promise<AdminOverview | null> {
     };
   } catch (error) {
     console.error('[portal] admin load failed', error);
+    return null;
+  }
+}
+
+/**
+ * One client's services, oldest first, scoped by the client id from the Clerk
+ * session. Null when they could not be read (for example, before migration
+ * 0006), so the dashboard can still load without claiming the client has none.
+ */
+export async function loadClientServices(
+  clientId: string,
+): Promise<PortalClientServiceRow[] | null> {
+  const db = getDb();
+  if (!db) return null;
+
+  try {
+    const { results } = await db
+      .prepare(
+        `select * from portal_client_services
+         where client_id = ? order by created_at, id`,
+      )
+      .bind(clientId)
+      .all<PortalClientServiceRow>();
+    return results;
+  } catch (error) {
+    console.error('[portal] services load failed', error);
+    return null;
+  }
+}
+
+/** Every client's services, for the studio. Null when they cannot be read. */
+export async function loadAdminServices(): Promise<
+  PortalClientServiceRow[] | null
+> {
+  const db = getDb();
+  if (!db) return null;
+
+  try {
+    const { results } = await db
+      .prepare('select * from portal_client_services order by created_at, id')
+      .all<PortalClientServiceRow>();
+    return results;
+  } catch (error) {
+    console.error('[portal] admin services load failed', error);
     return null;
   }
 }

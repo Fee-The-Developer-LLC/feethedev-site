@@ -3,6 +3,8 @@
 import { revalidatePath } from 'next/cache';
 
 import { getPortalViewer, markMessagesRead } from '@/lib/portal/server';
+import { assignableName } from '@/lib/portal/service-view';
+import { parseServiceInput } from '@/lib/portal/services';
 import {
   PORTAL_LIMITS,
   SITE_TAG_PATTERN,
@@ -285,6 +287,111 @@ export async function updateChangeRequest(
     return failed('Could not update the request.');
   }
   return done('Request updated.');
+}
+
+/** The fields shared by the add and edit service forms, untrimmed by length. */
+function serviceFields(form: FormData, serviceKey: string) {
+  return parseServiceInput({
+    serviceKey,
+    title: text(form, 'title'),
+    status: text(form, 'status'),
+    link: text(form, 'link'),
+    features: text(form, 'features'),
+    note: text(form, 'note'),
+  });
+}
+
+/** Adds a service to a client. A repeated submission stores one record. */
+export async function addClientService(form: FormData): Promise<ActionResult> {
+  const db = await requireAdmin();
+  if (!db) return denied;
+
+  const submissionId = text(form, 'submissionId', 100);
+  const clientId = text(form, 'clientId', 100);
+  const serviceKey = text(form, 'serviceKey', 100);
+  if (!UUID.test(submissionId)) {
+    return failed('Refresh the page and try again.');
+  }
+  if (!UUID.test(clientId)) return failed('Pick a client.');
+  const serviceName = assignableName(serviceKey);
+  if (!serviceName) return failed('Pick a service.');
+  const input = serviceFields(form, serviceKey);
+  if (!input.ok) return failed(input.message);
+  const { title, status, link, features, note } = input.value;
+
+  const now = nowIso();
+  try {
+    const client = await db
+      .prepare('select id from portal_clients where id = ?')
+      .bind(clientId)
+      .first();
+    if (!client) return failed('That client no longer exists.');
+    await db
+      .prepare(
+        `insert into portal_client_services
+          (id, submission_id, client_id, service_key, service_name, title,
+           status, link_url, features, note, created_at, updated_at)
+         values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         on conflict (submission_id) do nothing`,
+      )
+      .bind(
+        crypto.randomUUID(),
+        submissionId,
+        clientId,
+        serviceKey,
+        serviceName,
+        title,
+        status,
+        link,
+        features,
+        note,
+        now,
+        now,
+      )
+      .run();
+  } catch (error) {
+    console.error('[portal] add service failed', error);
+    return failed('Could not add the service.');
+  }
+  return done(`${title ?? serviceName} added.`);
+}
+
+/** Edits a client's service. "Ended" hides it; nothing is deleted. */
+export async function updateClientService(
+  form: FormData,
+): Promise<ActionResult> {
+  const db = await requireAdmin();
+  if (!db) return denied;
+
+  const serviceId = text(form, 'serviceId', 100);
+  if (!UUID.test(serviceId)) return failed('Unknown service.');
+
+  try {
+    // The kind of service decides the link rules, so read it from the record.
+    const row = await db
+      .prepare('select service_key from portal_client_services where id = ?')
+      .bind(serviceId)
+      .first<{ service_key: string }>();
+    if (!row) return failed('Unknown service.');
+    const input = serviceFields(form, row.service_key);
+    if (!input.ok) return failed(input.message);
+    const { title, status, link, features, note } = input.value;
+    await db
+      .prepare(
+        `update portal_client_services set title = ?, status = ?, link_url = ?,
+           features = ?, note = ?, updated_at = ? where id = ?`,
+      )
+      .bind(title, status, link, features, note, nowIso(), serviceId)
+      .run();
+    return done(
+      status === 'ended'
+        ? 'Service ended. The client no longer sees it.'
+        : 'Service saved.',
+    );
+  } catch (error) {
+    console.error('[portal] update service failed', error);
+    return failed('Could not save the service.');
+  }
 }
 
 /** Studio reply in a client's conversation. */
