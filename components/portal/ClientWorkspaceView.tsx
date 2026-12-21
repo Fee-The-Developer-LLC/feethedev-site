@@ -1,4 +1,8 @@
+'use client';
+
+import Image from 'next/image';
 import Link from 'next/link';
+import { useState } from 'react';
 
 import {
   sendClientMessage,
@@ -6,8 +10,15 @@ import {
   uploadClientFiles,
 } from '@/app/dashboard/actions';
 import { BookingModal } from '@/components/BookingModal';
+import type {
+  PortalClientRow,
+  PortalProjectRow,
+  PortalRequestStatus,
+} from '@/lib/db/types';
+import { mediaKind } from '@/lib/portal/media';
 import type { ClientWorkspace, PortalThread } from '@/lib/portal/server';
 import {
+  PORTAL_LIMITS,
   PRIORITY_LABELS,
   PROJECT_STAGES,
   REQUEST_STATUS_LABELS,
@@ -18,17 +29,38 @@ import {
   type ProjectInsight,
 } from '@/lib/portal/shared';
 import { siteConfig } from '@/lib/site-config';
-import type {
-  PortalClientRow,
-  PortalProjectRow,
-  PortalRequestStatus,
-} from '@/lib/db/types';
 import { cn } from '@/lib/utils';
 
 import { MediaUploader } from './MediaUploader';
+import { MessagesWorkspace } from './MessagesWorkspace';
 import { MessageThread } from './MessageThread';
-import { PortalForm, fieldClass, labelClass } from './PortalForm';
-import { PortalTabBar } from './PortalTabBar';
+import { PortalForm, fieldClass, portalLabelClass } from './PortalForm';
+import {
+  AnalyticsIcon,
+  ArrowIcon,
+  CalendarIcon,
+  CheckCircleIcon,
+  ChevronDownIcon,
+  DownloadIcon,
+  EditNoteIcon,
+  ExternalLinkIcon,
+  FilesIcon,
+  MailIcon,
+  MessagesIcon,
+  OverviewIcon,
+  PhoneIcon,
+  ProjectsIcon,
+  RequestsIcon,
+  SendIcon,
+  ShieldIcon,
+  SupportIcon,
+  UpdatesIcon,
+  UploadCloudIcon,
+} from './PortalIcons';
+import { PortalTabBar, type PortalTabId } from './PortalTabBar';
+import { SiteHubPanels } from './SiteHubPanels';
+
+export { ArrowIcon };
 
 const dateFormat = new Intl.DateTimeFormat('en-US', {
   month: 'short',
@@ -45,408 +77,54 @@ function formatDate(value: string): string {
   return dateFormat.format(date);
 }
 
-export function ArrowIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      className="h-4 w-4 fill-none stroke-current"
-      strokeWidth="1.8"
-    >
-      <path d="M5 12h14M13 6l6 6-6 6" />
-    </svg>
-  );
-}
-
-const panel = 'rounded-3xl border border-white/10 bg-white/[0.04] p-6 sm:p-7';
-const eyebrow = 'text-xs uppercase tracking-[0.22em]';
+const cardClass =
+  'aether-card p-5 sm:p-6 shadow-[0_12px_32px_rgba(0,0,0,0.28)]';
 
 const requestTone: Record<PortalRequestStatus, string> = {
   submitted: 'border-white/15 bg-white/[0.06] text-slate-200',
-  in_review: 'border-cyan/30 bg-cyan/10 text-cyan',
-  scheduled: 'border-electric/40 bg-electric/15 text-white',
-  in_progress: 'border-electric/40 bg-electric/20 text-white',
-  done: 'border-greenglow/30 bg-greenglow/10 text-greenglow',
-  declined: 'border-white/10 bg-black/30 text-slate-400',
+  in_review: 'border-plasma/35 bg-plasma/10 text-plasma',
+  scheduled: 'border-electric/40 bg-electric/15 text-blue-200',
+  in_progress: 'border-electric/40 bg-electric/20 text-blue-100',
+  done: 'border-emerald/35 bg-emerald/10 text-emerald',
+  declined: 'border-coral/30 bg-coral/10 text-coral',
 };
-
-const numberFormat = new Intl.NumberFormat('en-US');
-
-type CheckState = 'ok' | 'bad' | 'unknown';
-
-const checkTone: Record<CheckState, string> = {
-  ok: 'border-greenglow/30 bg-greenglow/10 text-greenglow',
-  bad: 'border-coral/30 bg-coral/10 text-coral',
-  unknown: 'border-white/15 bg-white/[0.05] text-slate-300',
-};
-
-/** A status chip that never relies on color alone: shape and words carry it. */
-function CheckChip({ state, label }: { state: CheckState; label: string }) {
-  return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold',
-        checkTone[state],
-      )}
-    >
-      <span aria-hidden="true" className="font-mono leading-none">
-        {state === 'ok' ? '✓' : state === 'bad' ? '✕' : '–'}
-      </span>
-      {label}
-    </span>
-  );
-}
-
-const sitePanel = 'rounded-2xl border border-white/10 bg-black/25 p-4';
-
-/**
- * The client's live site at a glance, in four honest panels: the Website
- * itself, Site wellness (three checks from one request made when this page
- * loaded), Data analytics (the last 30 days from Cloudflare Web Analytics),
- * and the ways to send changes and files. Every value comes from the studio's
- * own connections; anything that is not available says "could not load".
- */
-function SiteHub({
-  project,
-  insight,
-}: {
-  project: PortalProjectRow;
-  insight: ProjectInsight | undefined;
-}) {
-  const health = insight?.health ?? null;
-  const analytics = insight?.analytics ?? null;
-  const state = insight?.analyticsState ?? 'not_connected';
-  const drive = project.drive_folder_url ?? null;
-  const siteUrl = project.site_url ?? null;
-  const domain = siteUrl ? siteUrl.replace(/^https?:\/\//, '') : null;
-  const peak = analytics
-    ? Math.max(1, ...analytics.daily.map((day) => day.views))
-    : 1;
-
-  const responding: CheckState = health
-    ? health.state === 'up'
-      ? 'ok'
-      : 'bad'
-    : 'unknown';
-  const https: CheckState = siteUrl
-    ? siteUrl.startsWith('https://')
-      ? 'ok'
-      : 'bad'
-    : 'unknown';
-
-  return (
-    <div className="mt-6 grid gap-3 border-t border-white/10 pt-6 lg:grid-cols-2">
-      <section aria-labelledby={`website-${project.id}`} className={sitePanel}>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3
-            id={`website-${project.id}`}
-            className="text-sm font-semibold text-white"
-          >
-            Website
-          </h3>
-          {siteUrl && (
-            <CheckChip
-              state={responding}
-              label={
-                responding === 'ok'
-                  ? 'Online'
-                  : responding === 'bad'
-                    ? 'Not responding right now'
-                    : 'could not load'
-              }
-            />
-          )}
-        </div>
-        {siteUrl ? (
-          <>
-            <a
-              href={siteUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-3 inline-flex max-w-full items-center gap-2 truncate text-base font-semibold text-cyan hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-greenglow/50"
-            >
-              {domain}
-              <ArrowIcon />
-              <span className="sr-only">(opens in a new tab)</span>
-            </a>
-            <div className="mt-4 flex flex-wrap gap-2">
-              <a
-                href="#request-change"
-                className="inline-flex min-h-11 items-center rounded-full bg-electric px-4 py-2 text-xs font-semibold text-white hover:bg-electric/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-greenglow/50"
-              >
-                Request a change
-              </a>
-              <a
-                href="#upload-files"
-                className="inline-flex min-h-11 items-center rounded-full border border-white/15 px-4 py-2 text-xs font-semibold text-white hover:border-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-greenglow/50"
-              >
-                Upload videos or photos
-              </a>
-            </div>
-          </>
-        ) : (
-          <p className="mt-3 text-sm leading-6 text-slate-400">
-            No live site is connected yet. Your link appears here at launch.
-          </p>
-        )}
-      </section>
-
-      <section aria-labelledby={`wellness-${project.id}`} className={sitePanel}>
-        <h3
-          id={`wellness-${project.id}`}
-          className="text-sm font-semibold text-white"
-        >
-          Site wellness
-        </h3>
-        {siteUrl ? (
-          <>
-            <dl className="mt-3 space-y-2.5 text-sm">
-              <div className="flex items-center justify-between gap-3">
-                <dt className="text-slate-300">Site responding</dt>
-                <dd>
-                  <CheckChip
-                    state={responding}
-                    label={
-                      responding === 'ok'
-                        ? 'Yes'
-                        : responding === 'bad'
-                          ? 'No'
-                          : 'could not load'
-                    }
-                  />
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-3">
-                <dt className="text-slate-300">Response time</dt>
-                <dd>
-                  <CheckChip
-                    state={health?.ms != null ? 'ok' : 'unknown'}
-                    label={
-                      health?.ms != null
-                        ? `${numberFormat.format(health.ms)} ms`
-                        : 'could not load'
-                    }
-                  />
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-3">
-                <dt className="text-slate-300">Secure address (HTTPS)</dt>
-                <dd>
-                  <CheckChip
-                    state={https}
-                    label={
-                      https === 'ok'
-                        ? 'Active'
-                        : https === 'bad'
-                          ? 'Inactive'
-                          : 'could not load'
-                    }
-                  />
-                </dd>
-              </div>
-            </dl>
-            <p className="mt-3 text-xs leading-5 text-slate-500">
-              One check, made when this page loaded. Refresh to check again.
-            </p>
-          </>
-        ) : (
-          <p className="mt-3 text-sm leading-6 text-slate-400">
-            Checks start once your site goes live.
-          </p>
-        )}
-      </section>
-
-      <section
-        aria-labelledby={`analytics-${project.id}`}
-        className={cn(sitePanel, 'lg:col-span-2')}
-      >
-        <h3
-          id={`analytics-${project.id}`}
-          className="text-sm font-semibold text-white"
-        >
-          Data analytics
-        </h3>
-        {analytics ? (
-          <>
-            <dl className="mt-4 grid grid-cols-2 gap-3 sm:max-w-md">
-              <div>
-                <dt className="text-xs text-slate-400">Visits</dt>
-                <dd className="mt-1 text-2xl font-semibold text-white">
-                  {numberFormat.format(analytics.visits)}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-slate-400">Page views</dt>
-                <dd className="mt-1 text-2xl font-semibold text-white">
-                  {numberFormat.format(analytics.pageViews)}
-                </dd>
-              </div>
-            </dl>
-            {analytics.daily.length > 1 && (
-              <>
-                <div
-                  className="mt-4 flex h-12 items-end gap-[3px]"
-                  role="img"
-                  aria-label={`Daily page views over the last ${analytics.days} days. A table of the daily numbers follows.`}
-                >
-                  {analytics.daily.map((day) => (
-                    <span
-                      key={day.date}
-                      title={`${formatDate(day.date)}: ${numberFormat.format(day.views)} views`}
-                      className="flex-1 rounded-sm bg-cyan/60"
-                      style={{
-                        height: `${Math.max(6, (day.views / peak) * 100)}%`,
-                      }}
-                    />
-                  ))}
-                </div>
-                <details className="mt-3 text-sm">
-                  <summary className="inline-flex min-h-11 cursor-pointer items-center text-cyan hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-greenglow/50">
-                    View daily page views
-                  </summary>
-                  <table className="mt-2 w-full max-w-md text-left text-xs text-slate-300">
-                    <caption className="sr-only">
-                      Page views for each of the last {analytics.days} days
-                    </caption>
-                    <thead>
-                      <tr className="text-slate-400">
-                        <th scope="col" className="py-1 pr-4 font-medium">
-                          Day
-                        </th>
-                        <th scope="col" className="py-1 font-medium">
-                          Page views
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {analytics.daily.map((day) => (
-                        <tr key={day.date} className="border-t border-white/5">
-                          <th
-                            scope="row"
-                            className="py-1 pr-4 font-normal text-slate-300"
-                          >
-                            {formatDate(day.date)}
-                          </th>
-                          <td className="py-1 tabular-nums">
-                            {numberFormat.format(day.views)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </details>
-              </>
-            )}
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              {analytics.topPages.length > 0 && (
-                <div>
-                  <p className="text-xs text-slate-400">Top pages</p>
-                  <ul className="mt-2 space-y-1 text-sm text-slate-200">
-                    {analytics.topPages.map((page) => (
-                      <li
-                        key={page.path}
-                        className="flex justify-between gap-3"
-                      >
-                        <span className="truncate">{page.path}</span>
-                        <span className="text-slate-400">
-                          {numberFormat.format(page.views)}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-              {analytics.topReferrers.length > 0 && (
-                <div>
-                  <p className="text-xs text-slate-400">
-                    Where visits came from
-                  </p>
-                  <ul className="mt-2 space-y-1 text-sm text-slate-200">
-                    {analytics.topReferrers.map((ref) => (
-                      <li key={ref.host} className="flex justify-between gap-3">
-                        <span className="truncate">{ref.host}</span>
-                        <span className="text-slate-400">
-                          {numberFormat.format(ref.visits)}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </div>
-            <p className="mt-4 text-xs text-slate-500">
-              Last {analytics.days} days, from Cloudflare Web Analytics. Visits
-              from your own browser count too.
-            </p>
-          </>
-        ) : (
-          <p className="mt-3 text-sm leading-6 text-slate-400">
-            {state === 'unavailable'
-              ? 'Your site numbers could not load right now. Check back in a few minutes.'
-              : 'Visitor numbers show here once Fee connects analytics for your site.'}
-          </p>
-        )}
-      </section>
-
-      {drive && (
-        <section
-          aria-labelledby={`drive-${project.id}`}
-          className={cn(sitePanel, 'lg:col-span-2')}
-        >
-          <h3
-            id={`drive-${project.id}`}
-            className="text-sm font-semibold text-white"
-          >
-            Your shared folder
-          </h3>
-          <a
-            href={drive}
-            target="_blank"
-            rel="noreferrer"
-            className="mt-2 inline-flex items-center gap-2 text-sm font-semibold text-cyan hover:text-white"
-          >
-            Open in Google Drive
-            <ArrowIcon />
-            <span className="sr-only">(opens in a new tab)</span>
-          </a>
-          <p className="mt-2 text-xs leading-5 text-slate-500">
-            Google asks you to sign in with the email this folder is shared
-            with.
-          </p>
-        </section>
-      )}
-    </div>
-  );
-}
 
 function SignalRail({ project }: { project: PortalProjectRow }) {
   const current = Math.max(
     0,
     PROJECT_STAGES.findIndex((s) => s.id === project.status),
   );
-  const fill = (current / (PROJECT_STAGES.length - 1)) * 100;
+  const activeStage = PROJECT_STAGES[current] ?? PROJECT_STAGES[0];
+  const stageNumber = String(current + 1).padStart(2, '0');
+
   return (
-    <div
-      className="mt-8 overflow-x-auto pb-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-greenglow/50"
-      role="region"
-      aria-label="Project stages"
-      tabIndex={0}
+    <section
+      aria-labelledby="signal-rail-heading"
+      className={cn(cardClass, 'scroll-mt-24')}
     >
-      <div className="relative min-w-[640px]">
-        <div
-          aria-hidden="true"
-          className="absolute left-[8.333%] right-[8.333%] top-[15px] h-0.5 rounded-full bg-white/10"
-        >
-          <div
-            className="absolute inset-y-0 left-0 rounded-full bg-greenglow/80"
-            style={{ width: `${fill}%` }}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2
+            id="signal-rail-heading"
+            className="font-display text-lg font-semibold text-silver"
           >
-            {current > 0 && (
-              <span className="portal-packet absolute -top-1 left-0 h-2.5 w-2.5 rounded-full bg-silver shadow-[0_0_14px_4px_rgba(37,120,255,.9)]" />
-            )}
-          </div>
+            Project Signal Rail
+          </h2>
+          <p className="mt-0.5 text-xs text-muted">{project.name}</p>
         </div>
-        <ol className="relative grid grid-cols-6">
+        <span className="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-plasma">
+          Stage {stageNumber} / {String(PROJECT_STAGES.length).padStart(2, '0')}{' '}
+          {'//'} {activeStage.label}
+        </span>
+      </div>
+
+      <div
+        className="overflow-x-auto pb-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma"
+        role="region"
+        aria-label="Project stages"
+        tabIndex={0}
+      >
+        <ol className="grid min-w-[420px] grid-cols-6 gap-2 sm:gap-3">
           {PROJECT_STAGES.map((stage, index) => {
             const state =
               index < current ? 'done' : index === current ? 'current' : 'next';
@@ -454,42 +132,40 @@ function SignalRail({ project }: { project: PortalProjectRow }) {
               <li
                 key={stage.id}
                 aria-current={state === 'current' ? 'step' : undefined}
-                className="flex flex-col items-center gap-2 text-center"
+                className="flex flex-col gap-2"
               >
-                <span
+                <div
                   aria-hidden="true"
                   className={cn(
-                    'flex h-[30px] w-[30px] items-center justify-center rounded-full',
-                    state === 'done' && 'bg-greenglow text-black',
+                    'h-1.5 rounded-full transition-colors',
+                    state === 'done' && 'bg-emerald',
                     state === 'current' &&
-                      'bg-electric ring-4 ring-electric/25',
-                    state === 'next' && 'border-2 border-white/25 bg-[#05070b]',
+                      'bg-plasma shadow-[0_0_12px_rgba(0,240,255,0.55)]',
+                    state === 'next' && 'bg-white/10',
                   )}
-                >
+                />
+                <div className="flex items-center justify-between gap-1">
+                  <span
+                    className={cn(
+                      'truncate font-mono text-[10px] uppercase tracking-[0.06em] sm:text-[11px]',
+                      state === 'current'
+                        ? 'font-semibold text-plasma'
+                        : state === 'done'
+                          ? 'text-slate-300'
+                          : 'text-steel',
+                    )}
+                  >
+                    {stage.label}
+                  </span>
                   {state === 'done' && (
-                    <svg
-                      viewBox="0 0 16 16"
-                      className="h-4 w-4 fill-none stroke-current"
-                      strokeWidth="2.2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="M3.5 8.5l3 3 6-7" />
-                    </svg>
+                    <CheckCircleIcon className="h-3.5 w-3.5 shrink-0 text-emerald" />
                   )}
                   {state === 'current' && (
-                    <span className="h-2.5 w-2.5 rounded-full bg-silver" />
+                    <span
+                      aria-hidden="true"
+                      className="h-2 w-2 shrink-0 rounded-full bg-plasma"
+                    />
                   )}
-                </span>
-                <span
-                  className={cn(
-                    'text-sm',
-                    state === 'current'
-                      ? 'font-semibold text-white'
-                      : 'text-slate-300',
-                  )}
-                >
-                  {stage.label}
                   <span className="sr-only">
                     {state === 'current'
                       ? ' (current stage)'
@@ -497,24 +173,55 @@ function SignalRail({ project }: { project: PortalProjectRow }) {
                         ? ' (complete)'
                         : ' (up next)'}
                   </span>
-                </span>
+                </div>
               </li>
             );
           })}
         </ol>
       </div>
-    </div>
+
+      <div className="mt-5 grid gap-4 border-t border-white/[0.08] pt-4 sm:grid-cols-2">
+        <div className="rounded-xl border border-white/[0.06] bg-void/60 p-3.5">
+          <h3 className="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-emerald">
+            What Fee is doing now
+          </h3>
+          <p className="mt-1.5 text-sm leading-6 text-slate-300">
+            {STAGE_GUIDE[project.status].fee}
+          </p>
+        </div>
+        <div className="rounded-xl border border-white/[0.06] bg-void/60 p-3.5">
+          <h3 className="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-plasma">
+            What we need from you
+          </h3>
+          <p className="mt-1.5 text-sm leading-6 text-slate-300">
+            {STAGE_GUIDE[project.status].you}
+          </p>
+        </div>
+      </div>
+    </section>
   );
 }
 
-function ProjectPicker({ projects }: { projects: PortalProjectRow[] }) {
+function ProjectPickerField({
+  projects,
+  selectedProjectId,
+}: {
+  projects: PortalProjectRow[];
+  selectedProjectId: string;
+}) {
   if (projects.length === 1) {
     return <input type="hidden" name="projectId" value={projects[0].id} />;
   }
   return (
-    <label className={labelClass}>
+    <label className={portalLabelClass}>
       Project
-      <select name="projectId" required className={fieldClass}>
+      <select
+        key={selectedProjectId}
+        name="projectId"
+        defaultValue={selectedProjectId}
+        required
+        className={fieldClass}
+      >
         {projects.map((project) => (
           <option key={project.id} value={project.id}>
             {project.name}
@@ -543,7 +250,6 @@ export function ClientWorkspaceView({
   const { projects, updates, requests, files } = workspace;
   const premium = client.tier === 'premium';
   const projectNames = new Map(projects.map((p) => [p.id, p.name]));
-  const primarySite = projects.find((p) => p.site_url)?.site_url ?? null;
   const openRequests = requests.filter(
     (r) => r.status !== 'done' && r.status !== 'declined',
   ).length;
@@ -552,647 +258,1125 @@ export function ClientWorkspaceView({
     (m) => m.author === 'studio' && !m.read_at,
   ).length;
 
+  const [view, setView] = useState<'overview' | 'messages'>('overview');
+  const [activeTab, setActiveTab] = useState<PortalTabId>('overview');
+  const [selectedProjectId, setSelectedProjectId] = useState<string>(
+    projects[0]?.id ?? '',
+  );
+
+  const activeProject =
+    projects.find((p) => p.id === selectedProjectId) ?? projects[0] ?? null;
+
+  const jumpToOverviewSection = (sectionId: string, tab?: PortalTabId) => {
+    setView('overview');
+    if (tab) setActiveTab(tab);
+    requestAnimationFrame(() => {
+      const target = document.getElementById(sectionId);
+      target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  };
+
+  const openMessagesView = () => {
+    setView('messages');
+    setActiveTab('messages');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleMobileTab = (id: PortalTabId) => {
+    setActiveTab(id);
+    if (id === 'messages') {
+      // Keep Overview accessible on mobile while also letting users jump straight to #messages
+      if (view === 'messages') return;
+    } else if (view === 'messages') {
+      setView('overview');
+      requestAnimationFrame(() => {
+        const targetId = id === 'overview' ? 'overview' : id;
+        document
+          .getElementById(targetId)
+          ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+  };
+
   return (
-    <main id="main-content" className="min-h-screen bg-[#05070b] pb-20 lg:pb-0">
-      <section className="relative overflow-hidden border-b border-white/10">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-ftd-grid bg-[size:48px_48px] opacity-40 [mask-image:linear-gradient(to_bottom,black,transparent)]"
-        />
-        <div className="shell relative py-10 sm:py-14">
-          <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-            <div>
-              <div className="flex flex-wrap items-center gap-3">
-                <p
+    <main
+      id="main-content"
+      className="min-h-screen bg-void pb-24 text-silver lg:pb-12"
+    >
+      <div className="mx-auto flex w-full max-w-[90rem] gap-6 px-4 py-6 sm:px-6 lg:px-8">
+        {/* Persistent Left SideNavBar (Desktop lg+, Stitch zip0 & zip1) */}
+        <aside
+          aria-label="Portal navigation"
+          className="hidden w-60 shrink-0 lg:block"
+        >
+          <div className="sticky top-20 flex max-h-[calc(100vh-6rem)] flex-col justify-between overflow-y-auto rounded-[1.25rem] border border-white/[0.08] bg-card/85 p-4 backdrop-blur-xl">
+            <div className="space-y-6">
+              {/* Studio Emblem & Brand */}
+              <div className="flex items-center gap-3 px-2">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-white/15 bg-void">
+                  <Image
+                    src="/brand/ftd-icon-192.png"
+                    alt="Fee The Developer emblem"
+                    width={36}
+                    height={36}
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+                <div className="min-w-0">
+                  <p className="truncate font-display text-sm font-semibold text-silver">
+                    Fee The Developer
+                  </p>
+                  <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-muted">
+                    Client portal
+                  </p>
+                </div>
+              </div>
+
+              {/* Primary Navigation */}
+              <nav aria-label="Portal sections" className="space-y-1">
+                <button
+                  type="button"
+                  aria-current={view === 'overview' ? 'page' : undefined}
+                  onClick={() => jumpToOverviewSection('overview', 'overview')}
                   className={cn(
-                    eyebrow,
-                    'flex items-center gap-2 text-greenglow',
+                    'flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma',
+                    view === 'overview'
+                      ? 'border border-plasma/25 bg-plasma/10 font-semibold text-plasma'
+                      : 'border border-transparent text-muted hover:bg-white/[0.05] hover:text-silver',
                   )}
                 >
-                  <span
-                    aria-hidden="true"
-                    className="h-2 w-2 rounded-full bg-greenglow shadow-[0_0_14px_rgba(20,232,180,.85)]"
-                  />
-                  Client workspace connected
-                </p>
-                {premium && (
-                  <span className="rounded-full border border-redglow/40 bg-redglow/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-redglow">
-                    Premium client
-                  </span>
-                )}
-              </div>
-              <h1 className="mt-4 text-4xl font-semibold tracking-tight text-white sm:text-5xl">
-                Welcome back, {greetingName}.
-              </h1>
-              <p className="mt-4 max-w-2xl text-base leading-7 text-slate-300">
-                {client.company ? `${client.company}: ` : ''}
-                message the studio, follow your site&apos;s progress, send
-                changes, share files, and read every update in one place.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-3">
-              {primarySite && (
-                <a
-                  href={primarySite}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-5 py-3 text-sm font-semibold text-white hover:bg-white/[0.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-greenglow/50"
+                  <OverviewIcon className="h-[18px] w-[18px] shrink-0" />
+                  <span>Overview</span>
+                </button>
+
+                <button
+                  type="button"
+                  aria-current={view === 'messages' ? 'page' : undefined}
+                  onClick={openMessagesView}
+                  className={cn(
+                    'flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma',
+                    view === 'messages'
+                      ? 'border border-plasma/25 bg-plasma/10 font-semibold text-plasma'
+                      : 'border border-transparent text-muted hover:bg-white/[0.05] hover:text-silver',
+                  )}
                 >
-                  View my website <ArrowIcon />
-                  <span className="sr-only">(opens in a new tab)</span>
+                  <span className="flex items-center gap-3">
+                    <MessagesIcon className="h-[18px] w-[18px] shrink-0" />
+                    <span>Messages</span>
+                  </span>
+                  {newMessages > 0 && (
+                    <span className="rounded bg-plasma/15 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-plasma">
+                      {newMessages}
+                    </span>
+                  )}
+                </button>
+
+                <a
+                  href="#projects"
+                  onClick={(event) => {
+                    if (view !== 'overview') {
+                      event.preventDefault();
+                      jumpToOverviewSection('projects', 'projects');
+                    }
+                  }}
+                  className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-muted transition-colors hover:bg-white/[0.05] hover:text-silver focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma"
+                >
+                  <ProjectsIcon className="h-[18px] w-[18px] shrink-0" />
+                  <span>Projects</span>
                 </a>
-              )}
+
+                <a
+                  href="#updates"
+                  onClick={(event) => {
+                    if (view !== 'overview') {
+                      event.preventDefault();
+                      jumpToOverviewSection('updates', 'overview');
+                    }
+                  }}
+                  className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-muted transition-colors hover:bg-white/[0.05] hover:text-silver focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma"
+                >
+                  <UpdatesIcon className="h-[18px] w-[18px] shrink-0" />
+                  <span>Updates</span>
+                </a>
+
+                <a
+                  href="#requests"
+                  onClick={(event) => {
+                    if (view !== 'overview') {
+                      event.preventDefault();
+                      jumpToOverviewSection('requests', 'overview');
+                    }
+                  }}
+                  className="flex items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-sm text-muted transition-colors hover:bg-white/[0.05] hover:text-silver focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma"
+                >
+                  <span className="flex items-center gap-3">
+                    <RequestsIcon className="h-[18px] w-[18px] shrink-0" />
+                    <span>Requests</span>
+                  </span>
+                  {openRequests > 0 && (
+                    <span className="font-mono text-[11px] tabular-nums text-steel">
+                      {openRequests}
+                    </span>
+                  )}
+                </a>
+
+                <a
+                  href="#files"
+                  onClick={(event) => {
+                    if (view !== 'overview') {
+                      event.preventDefault();
+                      jumpToOverviewSection('files', 'files');
+                    }
+                  }}
+                  className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-muted transition-colors hover:bg-white/[0.05] hover:text-silver focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma"
+                >
+                  <FilesIcon className="h-[18px] w-[18px] shrink-0" />
+                  <span>Files</span>
+                </a>
+
+                {projects.length > 0 && (
+                  <a
+                    href="#upload-files"
+                    onClick={(event) => {
+                      if (view !== 'overview') {
+                        event.preventDefault();
+                        jumpToOverviewSection('upload-files', 'files');
+                      }
+                    }}
+                    className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-muted transition-colors hover:bg-white/[0.05] hover:text-silver focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma"
+                  >
+                    <UploadCloudIcon className="h-[18px] w-[18px] shrink-0" />
+                    <span>Media</span>
+                  </a>
+                )}
+
+                {activeProject && (
+                  <a
+                    href="#analytics"
+                    onClick={(event) => {
+                      if (view !== 'overview') {
+                        event.preventDefault();
+                        jumpToOverviewSection('analytics', 'overview');
+                      }
+                    }}
+                    className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-muted transition-colors hover:bg-white/[0.05] hover:text-silver focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma"
+                  >
+                    <AnalyticsIcon className="h-[18px] w-[18px] shrink-0" />
+                    <span>Analytics</span>
+                  </a>
+                )}
+              </nav>
+            </div>
+
+            {/* Footer Nav */}
+            <div className="mt-6 space-y-1 border-t border-white/[0.08] pt-4">
               <a
-                href="#messages"
-                className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-semibold text-black hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-greenglow/50"
+                href="#support"
+                onClick={(event) => {
+                  if (view !== 'overview') {
+                    event.preventDefault();
+                    jumpToOverviewSection('support', 'support');
+                  }
+                }}
+                className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted transition-colors hover:bg-white/[0.05] hover:text-silver focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma"
               >
-                Message the studio <ArrowIcon />
-              </a>
-              <a
-                href="#request-change"
-                className="inline-flex items-center gap-2 rounded-full border border-electric/40 bg-electric/15 px-5 py-3 text-sm font-semibold text-white hover:bg-electric/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-greenglow/50"
-              >
-                Request a change <ArrowIcon />
+                <SupportIcon className="h-[18px] w-[18px] shrink-0" />
+                <span>Support</span>
               </a>
               {isAdmin && (
                 <Link
                   href="/dashboard/admin"
-                  className="inline-flex items-center gap-2 rounded-full border border-redglow/40 px-5 py-3 text-sm font-semibold text-redglow hover:bg-redglow/10"
+                  className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-coral transition-colors hover:bg-coral/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma"
                 >
-                  Studio admin
+                  <ShieldIcon className="h-[18px] w-[18px] shrink-0" />
+                  <span>Studio admin</span>
                 </Link>
               )}
             </div>
           </div>
+        </aside>
 
-          <dl className="mt-10 grid max-w-4xl grid-cols-2 gap-3 sm:grid-cols-4">
-            {[
-              { label: 'New messages', value: newMessages },
-              { label: 'Active projects', value: projects.length },
-              { label: 'Open requests', value: openRequests },
-              { label: 'Shared files', value: files.length },
-            ].map((stat) => (
-              <div
-                key={stat.label}
-                className="rounded-2xl border border-white/10 bg-black/30 px-4 py-3"
+        {/* Main Workspace Canvas */}
+        <div id="overview" className="min-w-0 flex-1 scroll-mt-24">
+          {view === 'messages' ? (
+            <MessagesWorkspace
+              client={client}
+              greetingName={greetingName}
+              projects={projects}
+              thread={thread}
+              projectNames={projectNames}
+              newMessages={newMessages}
+              onBackToOverview={() =>
+                jumpToOverviewSection('overview', 'overview')
+              }
+              onGoToMedia={() => jumpToOverviewSection('upload-files', 'files')}
+            />
+          ) : (
+            <div className="space-y-6">
+              {/* Compact Console Header: Status, Greeting, Project Picker, Unread Badge */}
+              <section
+                aria-label="Client context"
+                className="flex flex-col gap-4 border-b border-white/[0.08] pb-5 md:flex-row md:items-end md:justify-between"
               >
-                <dt className="text-xs text-slate-400">{stat.label}</dt>
-                <dd className="mt-1 text-2xl font-semibold tabular-nums text-white">
-                  {stat.value}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      </section>
-
-      <div className="shell grid gap-6 py-8 sm:py-10 lg:grid-cols-[1.25fr_0.75fr]">
-        <div className="min-w-0 space-y-6">
-          <section
-            id="messages"
-            aria-labelledby="messages-heading"
-            className="scroll-mt-24 rounded-3xl border border-greenglow/25 bg-greenglow/[0.05] p-6 sm:p-7"
-          >
-            <div className="flex flex-wrap items-baseline justify-between gap-3">
-              <div>
-                <p className={cn(eyebrow, 'text-greenglow')}>Client hub</p>
-                <h2
-                  id="messages-heading"
-                  className="mt-2 text-2xl font-semibold text-white"
-                >
-                  Messages
-                </h2>
-              </div>
-              {newMessages > 0 && (
-                <p className="text-sm font-semibold text-greenglow">
-                  {newMessages} new from the studio
-                </p>
-              )}
-            </div>
-            {thread.ready ? (
-              <>
-                <p className="mt-2 text-sm leading-6 text-slate-400">
-                  Questions, ideas, approvals: send them here and the studio
-                  replies in this thread. On the go? You can also{' '}
-                  <a
-                    className="font-semibold text-greenglow underline"
-                    href={siteConfig.whatsappUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    message us on WhatsApp
-                  </a>
-                  .
-                </p>
-                <MessageThread
-                  messages={thread.messages}
-                  viewer="client"
-                  clientLabel={client.display_name}
-                  projectNames={projectNames}
-                  emptyText="No messages yet. Say hello or ask anything about your project."
-                />
-                <PortalForm
-                  action={sendClientMessage}
-                  submitLabel="Send message"
-                  className="mt-5"
-                >
-                  {projects.length === 1 && (
-                    <input
-                      type="hidden"
-                      name="projectId"
-                      value={projects[0].id}
-                    />
-                  )}
-                  {projects.length > 1 && (
-                    <label className={labelClass}>
-                      About
-                      <select
-                        name="projectId"
-                        defaultValue=""
-                        className={fieldClass}
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="status-chip">
+                      <span aria-hidden="true" className="pulse-dot" />
+                      Client workspace connected
+                    </span>
+                    {premium && (
+                      <span className="rounded-full border border-coral/40 bg-coral/10 px-2.5 py-1 font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-coral">
+                        Premium client
+                      </span>
+                    )}
+                    {isAdmin && (
+                      <Link
+                        href="/dashboard/admin"
+                        className="rounded-full border border-coral/35 bg-coral/10 px-2.5 py-1 font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-coral hover:bg-coral/20 lg:hidden"
                       >
-                        <option value="">General</option>
+                        Studio admin
+                      </Link>
+                    )}
+                  </div>
+                  <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.08em] text-muted">
+                    Client console {'//'} Overview
+                  </p>
+                  <h1 className="mt-1 font-display text-2xl font-semibold text-silver sm:text-3xl">
+                    Welcome back, {greetingName}
+                  </h1>
+                  {client.company && (
+                    <p className="mt-1 text-sm text-muted">{client.company}</p>
+                  )}
+                </div>
+
+                {/* Project Picker + Unread Messages Badge */}
+                <div className="flex flex-wrap items-center gap-2.5">
+                  {projects.length > 1 ? (
+                    <div className="relative">
+                      <label
+                        htmlFor="portal-project-switcher"
+                        className="sr-only"
+                      >
+                        Active project
+                      </label>
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute left-3 top-1/2 h-2 w-2 -translate-y-1/2 rounded-full bg-plasma"
+                      />
+                      <select
+                        id="portal-project-switcher"
+                        value={activeProject?.id ?? ''}
+                        onChange={(event) =>
+                          setSelectedProjectId(event.target.value)
+                        }
+                        className="min-h-10 appearance-none rounded-lg border border-white/15 bg-card/90 py-2 pl-7 pr-9 text-sm font-medium text-silver transition hover:border-plasma/50 focus:border-plasma focus:outline-none focus:ring-2 focus:ring-plasma/40"
+                      >
                         {projects.map((project) => (
                           <option key={project.id} value={project.id}>
                             {project.name}
                           </option>
                         ))}
                       </select>
-                    </label>
-                  )}
-                  <label className={labelClass}>
-                    Your message
-                    <textarea
-                      name="body"
-                      required
-                      maxLength={4000}
-                      rows={4}
-                      placeholder="Type your message to Fee The Developer."
-                      className={fieldClass}
-                    />
-                  </label>
-                </PortalForm>
-              </>
-            ) : (
-              <p className="mt-4 text-sm leading-7 text-slate-300">
-                Messaging is being switched on. Until then, email{' '}
-                <a
-                  className="font-semibold text-white underline"
-                  href={`mailto:${siteConfig.email}`}
-                >
-                  {siteConfig.email}
-                </a>{' '}
-                or book a call below.
-              </p>
-            )}
-          </section>
-
-          <div id="projects" className="scroll-mt-24 space-y-6">
-            {projects.length === 0 ? (
-              <section className={panel}>
-                <p className={cn(eyebrow, 'text-cyan')}>Project center</p>
-                <h2 className="mt-3 text-2xl font-semibold text-white">
-                  Your project is being set up
-                </h2>
-                <p className="mt-3 text-sm leading-7 text-slate-300">
-                  Your account is attached. Your project timeline will appear
-                  here as soon as Fee The Developer opens it.
-                </p>
-              </section>
-            ) : (
-              projects.map((project) => (
-                <section
-                  key={project.id}
-                  aria-labelledby={`project-${project.id}`}
-                  className="relative overflow-hidden rounded-3xl border border-electric/25 bg-panel p-6 sm:p-8"
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div className="min-w-0">
-                      <p className={cn(eyebrow, 'text-cyan')}>Project</p>
-                      <h2
-                        id={`project-${project.id}`}
-                        className="mt-2 text-2xl font-semibold text-white sm:text-3xl"
-                      >
-                        {project.name}
-                      </h2>
+                      <ChevronDownIcon className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
                     </div>
-                    <span className="rounded-full border border-electric/40 bg-electric/15 px-3 py-1.5 text-xs font-semibold text-white">
-                      {
-                        PROJECT_STAGES.find((s) => s.id === project.status)
-                          ?.label
-                      }
-                    </span>
-                  </div>
-                  {project.summary && (
-                    <p className="mt-4 max-w-2xl whitespace-pre-line text-sm leading-7 text-slate-300">
-                      {project.summary}
-                    </p>
-                  )}
-                  <SignalRail project={project} />
-                  <div className="mt-6 grid gap-6 border-t border-white/10 pt-6 sm:grid-cols-2">
-                    <div>
-                      <h3 className="text-sm font-semibold text-greenglow">
-                        What Fee is doing now
-                      </h3>
-                      <p className="mt-2 max-w-md text-sm leading-6 text-slate-300">
-                        {STAGE_GUIDE[project.status].fee}
-                      </p>
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-semibold text-cyan">
-                        What we need from you
-                      </h3>
-                      <p className="mt-2 max-w-md text-sm leading-6 text-slate-300">
-                        {STAGE_GUIDE[project.status].you}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="mt-6 grid gap-3 sm:grid-cols-2">
-                    <div className="rounded-2xl border border-white/10 bg-black/25 p-4">
-                      <p className="text-xs text-slate-400">Next milestone</p>
-                      <p className="mt-1 text-sm font-semibold text-white">
-                        {project.next_milestone ?? 'To be scheduled'}
-                      </p>
-                      {project.next_milestone_due && (
-                        <p className="mt-1 text-xs text-slate-400">
-                          Target {formatDate(project.next_milestone_due)}
-                        </p>
-                      )}
-                    </div>
-                    <div className="rounded-2xl border border-white/10 bg-black/25 p-4">
-                      <p className="text-xs text-slate-400">Website</p>
-                      {project.site_url ? (
-                        <a
-                          href={project.site_url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="mt-1 inline-flex max-w-full items-center gap-2 truncate text-sm font-semibold text-cyan hover:text-white"
-                        >
-                          {project.site_url.replace(/^https:\/\//, '')}
-                          <ArrowIcon />
-                          <span className="sr-only">(opens in a new tab)</span>
-                        </a>
-                      ) : (
-                        <p className="mt-1 text-sm font-semibold text-white">
-                          Link shared at launch
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                  <SiteHub project={project} insight={insights[project.id]} />
-                </section>
-              ))
-            )}
-          </div>
-
-          <section aria-labelledby="updates-heading" className={panel}>
-            <p className={cn(eyebrow, 'text-slate-400')}>From the studio</p>
-            <h2
-              id="updates-heading"
-              className="mt-2 text-2xl font-semibold text-white"
-            >
-              Updates
-            </h2>
-            {updates.length === 0 ? (
-              <p className="mt-4 text-sm leading-7 text-slate-400">
-                No updates yet. Progress notes, previews, and launch news will
-                show up here.
-              </p>
-            ) : (
-              <ol className="mt-6 space-y-6 border-l border-white/10 pl-6">
-                {updates.map((update) => (
-                  <li key={update.id} className="relative">
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        'absolute -left-[31px] top-1.5 h-2.5 w-2.5 rounded-full ring-4 ring-[#05070b]',
-                        update.kind === 'launch' || update.kind === 'milestone'
-                          ? 'bg-greenglow'
-                          : 'bg-electric',
-                      )}
-                    />
-                    <p className="text-xs text-slate-400">
-                      <span className="font-semibold uppercase tracking-[0.14em] text-slate-300">
-                        {UPDATE_KIND_LABELS[update.kind]}
-                      </span>{' '}
-                      · {formatDate(update.created_at)}
-                      {projects.length > 1 &&
-                        ` · ${projectNames.get(update.project_id) ?? ''}`}
-                    </p>
-                    <h3 className="mt-1 font-semibold text-white">
-                      {update.title}
-                    </h3>
-                    <p className="mt-2 whitespace-pre-line text-sm leading-7 text-slate-300">
-                      {update.body}
-                    </p>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </section>
-
-          <section aria-labelledby="requests-heading" className={panel}>
-            <p className={cn(eyebrow, 'text-slate-400')}>Your requests</p>
-            <h2
-              id="requests-heading"
-              className="mt-2 text-2xl font-semibold text-white"
-            >
-              Change requests
-            </h2>
-            {requests.length === 0 ? (
-              <p className="mt-4 text-sm leading-7 text-slate-400">
-                Nothing requested yet. Use “Request a change” and it will be
-                tracked here from received to done.
-              </p>
-            ) : (
-              <ul className="mt-5 divide-y divide-white/10">
-                {requests.map((request) => (
-                  <li key={request.id} className="py-4 first:pt-0 last:pb-0">
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <h3 className="font-semibold text-white">
-                          {request.title}
-                        </h3>
-                        <p className="mt-1 text-xs text-slate-400">
-                          Sent {formatDate(request.created_at)} ·{' '}
-                          {PRIORITY_LABELS[request.priority]} priority
-                        </p>
+                  ) : (
+                    activeProject && (
+                      <div className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-white/10 bg-card/85 px-3.5 py-2 text-sm font-medium text-silver">
+                        <span
+                          aria-hidden="true"
+                          className="h-2 w-2 rounded-full bg-emerald"
+                        />
+                        <span className="max-w-[14rem] truncate">
+                          {activeProject.name}
+                        </span>
                       </div>
+                    )
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={openMessagesView}
+                    className={cn(
+                      'inline-flex min-h-10 items-center gap-2 rounded-lg border px-3.5 py-2 font-mono text-xs font-medium uppercase tracking-[0.06em] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma',
+                      newMessages > 0
+                        ? 'border-plasma/35 bg-plasma/10 text-plasma hover:bg-plasma/15'
+                        : 'border-white/15 bg-card/85 text-slate-200 hover:border-plasma/40 hover:text-plasma',
+                    )}
+                  >
+                    <MessagesIcon className="h-4 w-4" />
+                    <span>
+                      {newMessages > 0 ? `${newMessages} unread` : 'Messages'}
+                    </span>
+                  </button>
+                </div>
+              </section>
+
+              {/* Mobile-Only Quick Actions Row (Stitch zip2) */}
+              {projects.length > 0 && (
+                <section
+                  aria-label="Quick actions"
+                  className="grid grid-cols-3 gap-2.5 lg:hidden"
+                >
+                  <a
+                    href="#request-change"
+                    className="aether-card flex min-h-20 flex-col items-center justify-center gap-2 p-3 text-center transition-colors hover:border-plasma/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma"
+                  >
+                    <EditNoteIcon className="h-5 w-5 text-plasma" />
+                    <span className="text-xs font-medium leading-tight text-silver">
+                      Request a change
+                    </span>
+                  </a>
+                  <a
+                    href="#upload-files"
+                    className="aether-card flex min-h-20 flex-col items-center justify-center gap-2 p-3 text-center transition-colors hover:border-plasma/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma"
+                  >
+                    <UploadCloudIcon className="h-5 w-5 text-electric" />
+                    <span className="text-xs font-medium leading-tight text-silver">
+                      Upload files
+                    </span>
+                  </a>
+                  <BookingModal
+                    label={
+                      <span className="flex flex-col items-center justify-center gap-2">
+                        <CalendarIcon className="h-5 w-5 text-emerald" />
+                        <span className="text-xs font-medium leading-tight text-silver">
+                          Book time
+                        </span>
+                      </span>
+                    }
+                    className="aether-card flex min-h-20 flex-col items-center justify-center p-3 text-center transition-colors hover:border-plasma/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma"
+                  />
+                </section>
+              )}
+
+              {/* Two-Column Console Grid (Desktop 8 + 4 cols, Mobile single-column) */}
+              <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+                {/* LEFT COLUMN (Wider: 8 cols) */}
+                <div className="min-w-0 space-y-6 lg:col-span-8">
+                  {/* 1. Project Signal Rail & Project Center */}
+                  <div id="projects" className="scroll-mt-24 space-y-4">
+                    {projects.length === 0 ? (
+                      <section className={cardClass}>
+                        <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-plasma">
+                          Project center
+                        </p>
+                        <h2 className="mt-2 font-display text-xl font-semibold text-silver">
+                          Your project is being set up
+                        </h2>
+                        <p className="mt-2 text-sm leading-6 text-muted">
+                          Your account is attached. Your project timeline will
+                          appear here as soon as Fee The Developer opens it.
+                        </p>
+                      </section>
+                    ) : (
+                      <>
+                        {activeProject && (
+                          <SignalRail project={activeProject} />
+                        )}
+
+                        <section
+                          aria-labelledby="project-center-heading"
+                          className={cn(
+                            'grid grid-cols-1 gap-4',
+                            projects.length > 1 && 'md:grid-cols-2',
+                          )}
+                        >
+                          <h2 id="project-center-heading" className="sr-only">
+                            Project center
+                          </h2>
+                          {projects.map((project) => {
+                            const isFocused = project.id === activeProject?.id;
+                            const stageLabel =
+                              PROJECT_STAGES.find(
+                                (s) => s.id === project.status,
+                              )?.label ?? project.status;
+                            const stageTone =
+                              project.status === 'live' ||
+                              project.status === 'care'
+                                ? 'border-emerald/35 bg-emerald/10 text-emerald'
+                                : 'border-electric/35 bg-electric/15 text-blue-200';
+                            return (
+                              <article
+                                key={project.id}
+                                className={cn(
+                                  cardClass,
+                                  'flex flex-col justify-between gap-4',
+                                  isFocused &&
+                                    projects.length > 1 &&
+                                    'border-plasma/35',
+                                )}
+                              >
+                                <div className="space-y-3">
+                                  <div className="flex items-start justify-between gap-3">
+                                    <div className="min-w-0">
+                                      <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted">
+                                        Project
+                                      </p>
+                                      <h3 className="mt-1 font-display text-lg font-semibold text-silver">
+                                        {project.name}
+                                      </h3>
+                                    </div>
+                                    <span
+                                      className={cn(
+                                        'shrink-0 rounded border px-2 py-0.5 font-mono text-[11px] font-medium uppercase tracking-[0.06em]',
+                                        stageTone,
+                                      )}
+                                    >
+                                      {stageLabel}
+                                    </span>
+                                  </div>
+                                  {project.summary && (
+                                    <p className="whitespace-pre-line text-sm leading-6 text-slate-300">
+                                      {project.summary}
+                                    </p>
+                                  )}
+                                </div>
+
+                                <div className="space-y-3 border-t border-white/[0.08] pt-3">
+                                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                                    <span className="font-mono text-muted">
+                                      Next milestone:{' '}
+                                      <span className="text-silver">
+                                        {project.next_milestone ??
+                                          'To be scheduled'}
+                                      </span>
+                                    </span>
+                                    {project.next_milestone_due && (
+                                      <span className="rounded border border-white/10 bg-void/70 px-2 py-0.5 font-mono text-[11px] uppercase text-muted">
+                                        Target{' '}
+                                        {formatDate(project.next_milestone_due)}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="flex flex-wrap items-center justify-between gap-3">
+                                    {project.site_url ? (
+                                      <a
+                                        href={project.site_url}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="inline-flex items-center gap-1.5 font-mono text-xs text-plasma hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma"
+                                      >
+                                        <span className="max-w-[14rem] truncate">
+                                          {project.site_url.replace(
+                                            /^https?:\/\//,
+                                            '',
+                                          )}
+                                        </span>
+                                        <ExternalLinkIcon className="h-3.5 w-3.5 shrink-0" />
+                                        <span className="sr-only">
+                                          (opens in a new tab)
+                                        </span>
+                                      </a>
+                                    ) : (
+                                      <span className="font-mono text-xs text-steel">
+                                        Link shared at launch
+                                      </span>
+                                    )}
+                                    {projects.length > 1 && !isFocused && (
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setSelectedProjectId(project.id)
+                                        }
+                                        className="font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-plasma hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma"
+                                      >
+                                        Inspect project →
+                                      </button>
+                                    )}
+                                  </div>
+                                </div>
+                              </article>
+                            );
+                          })}
+                        </section>
+                      </>
+                    )}
+                  </div>
+
+                  {/* 2. Messages Card (Overview Preview + Quick Thread) */}
+                  <section
+                    id="messages"
+                    aria-labelledby="messages-heading"
+                    className={cn(cardClass, 'scroll-mt-24')}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5">
+                        <h2
+                          id="messages-heading"
+                          className="font-display text-lg font-semibold text-silver"
+                        >
+                          Messages
+                        </h2>
+                        {newMessages > 0 && (
+                          <span className="rounded border border-plasma/35 bg-plasma/15 px-2 py-0.5 font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-plasma">
+                            {newMessages} new
+                          </span>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={openMessagesView}
+                        className="inline-flex items-center gap-1.5 rounded font-mono text-xs font-medium uppercase tracking-[0.06em] text-plasma hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma"
+                      >
+                        <span>Open full thread</span>
+                        <ArrowIcon className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+
+                    {thread.ready ? (
+                      <>
+                        <p className="mt-2 text-xs leading-5 text-muted">
+                          Direct thread with Fee The Developer. On the go? You
+                          can also{' '}
+                          <a
+                            className="font-medium text-emerald underline hover:text-silver"
+                            href={siteConfig.whatsappUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            message us on WhatsApp
+                          </a>
+                          .
+                        </p>
+                        <MessageThread
+                          messages={thread.messages}
+                          viewer="client"
+                          clientLabel={client.display_name}
+                          projectNames={projectNames}
+                          maxHeightClass="max-h-72"
+                          emptyText="No messages yet. Say hello or ask anything about your project."
+                        />
+                        <div className="mt-4 border-t border-white/[0.08] pt-4">
+                          <PortalForm
+                            action={sendClientMessage}
+                            submitLabel="Send message"
+                            variant="plasma"
+                            submitOnModEnter
+                            footerHint="⌘ + ENTER TO SEND"
+                            submitIcon={<SendIcon className="h-4 w-4" />}
+                          >
+                            {projects.length === 1 && (
+                              <input
+                                type="hidden"
+                                name="projectId"
+                                value={projects[0].id}
+                              />
+                            )}
+                            {projects.length > 1 && (
+                              <label className={portalLabelClass}>
+                                About
+                                <select
+                                  key={activeProject?.id ?? 'general'}
+                                  name="projectId"
+                                  defaultValue={activeProject?.id ?? ''}
+                                  className={fieldClass}
+                                >
+                                  <option value="">General</option>
+                                  {projects.map((project) => (
+                                    <option key={project.id} value={project.id}>
+                                      {project.name}
+                                    </option>
+                                  ))}
+                                </select>
+                              </label>
+                            )}
+                            <label className={portalLabelClass}>
+                              Quick reply
+                              <textarea
+                                name="body"
+                                required
+                                maxLength={4000}
+                                rows={3}
+                                placeholder="Write a message to Fee The Developer..."
+                                className={fieldClass}
+                              />
+                            </label>
+                          </PortalForm>
+                        </div>
+                      </>
+                    ) : (
+                      <p className="mt-3 text-sm leading-6 text-slate-300">
+                        Messaging is being switched on. Until then, email{' '}
+                        <a
+                          className="font-semibold text-plasma underline"
+                          href={`mailto:${siteConfig.email}`}
+                        >
+                          {siteConfig.email}
+                        </a>{' '}
+                        or book a call.
+                      </p>
+                    )}
+                  </section>
+
+                  {/* 3. Updates from the Studio */}
+                  <section
+                    id="updates"
+                    aria-labelledby="updates-heading"
+                    className={cn(cardClass, 'scroll-mt-24')}
+                  >
+                    <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                      <h2
+                        id="updates-heading"
+                        className="font-display text-lg font-semibold text-silver"
+                      >
+                        Updates from the Studio
+                      </h2>
+                      <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted">
+                        Chronological log
+                      </span>
+                    </div>
+                    {updates.length === 0 ? (
+                      <p className="text-sm leading-6 text-muted">
+                        No updates yet. Progress notes, previews, and launch
+                        news will show up here.
+                      </p>
+                    ) : (
+                      <ol className="ml-2 space-y-5 border-l border-white/15 pl-5">
+                        {updates.map((update) => (
+                          <li key={update.id} className="relative">
+                            <span
+                              aria-hidden="true"
+                              className={cn(
+                                'absolute -left-[25px] top-1.5 h-2 w-2 rounded-full ring-4 ring-card',
+                                update.kind === 'launch' ||
+                                  update.kind === 'milestone'
+                                  ? 'bg-emerald'
+                                  : update.kind === 'update'
+                                    ? 'bg-electric'
+                                    : 'bg-steel',
+                              )}
+                            />
+                            <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
+                              <h3 className="text-sm font-semibold text-silver">
+                                {update.title}
+                              </h3>
+                              <span className="shrink-0 font-mono text-xs tabular-nums text-muted">
+                                {formatDate(update.created_at)}
+                              </span>
+                            </div>
+                            <p className="mt-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-steel">
+                              {UPDATE_KIND_LABELS[update.kind]}
+                              {projects.length > 1 &&
+                                ` · ${projectNames.get(update.project_id) ?? ''}`}
+                            </p>
+                            <p className="mt-2 whitespace-pre-line text-sm leading-6 text-slate-300">
+                              {update.body}
+                            </p>
+                          </li>
+                        ))}
+                      </ol>
+                    )}
+                  </section>
+
+                  {/* 4. Change Requests List */}
+                  <section
+                    id="requests"
+                    aria-labelledby="requests-heading"
+                    className={cn(cardClass, 'scroll-mt-24')}
+                  >
+                    <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                      <h2
+                        id="requests-heading"
+                        className="font-display text-lg font-semibold text-silver"
+                      >
+                        Change Requests
+                      </h2>
                       <span
                         className={cn(
-                          'shrink-0 rounded-full border px-3 py-1 text-xs font-semibold',
-                          requestTone[request.status],
+                          'inline-flex items-center gap-1.5 rounded border px-2 py-0.5 font-mono text-[11px] font-medium uppercase tracking-[0.06em]',
+                          openRequests > 0
+                            ? 'border-electric/35 bg-electric/15 text-blue-200'
+                            : 'border-emerald/35 bg-emerald/10 text-emerald',
                         )}
                       >
-                        {REQUEST_STATUS_LABELS[request.status]}
+                        <span
+                          aria-hidden="true"
+                          className={cn(
+                            'h-1.5 w-1.5 rounded-full',
+                            openRequests > 0 ? 'bg-electric' : 'bg-emerald',
+                          )}
+                        />
+                        {openRequests} open
                       </span>
                     </div>
-                    <p className="mt-2 line-clamp-3 whitespace-pre-line text-sm leading-6 text-slate-300">
-                      {request.details}
-                    </p>
-                    {request.studio_note && (
-                      <p className="mt-3 rounded-xl border border-greenglow/20 bg-greenglow/[0.06] px-3.5 py-2.5 text-sm leading-6 text-slate-200">
-                        <span className="font-semibold text-greenglow">
-                          Studio note:{' '}
-                        </span>
-                        {request.studio_note}
+                    {requests.length === 0 ? (
+                      <p className="text-sm leading-6 text-muted">
+                        Nothing requested yet. Use &ldquo;Request a
+                        change&rdquo; and it will be tracked here from received
+                        to done.
                       </p>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-
-          <section
-            id="files"
-            aria-labelledby="files-heading"
-            className={cn('scroll-mt-24', panel)}
-          >
-            <p className={cn(eyebrow, 'text-slate-400')}>Shared files</p>
-            <h2
-              id="files-heading"
-              className="mt-2 text-2xl font-semibold text-white"
-            >
-              Files
-            </h2>
-            {files.length === 0 ? (
-              <p className="mt-4 text-sm leading-7 text-slate-400">
-                Logos, photos, copy, and documents you share, plus anything the
-                studio sends you, will be listed here.
-              </p>
-            ) : (
-              <ul className="mt-5 divide-y divide-white/10">
-                {files.map((file) => (
-                  <li
-                    key={file.id}
-                    className="flex flex-wrap items-center justify-between gap-3 py-3"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-white">
-                        {file.file_name}
-                      </p>
-                      <p className="mt-0.5 text-xs text-slate-400">
-                        {file.uploaded_by === 'studio'
-                          ? 'From the studio'
-                          : 'You uploaded'}{' '}
-                        · {formatDate(file.created_at)} ·{' '}
-                        {formatBytes(file.size_bytes)}
-                        {file.note ? ` · ${file.note}` : ''}
-                      </p>
-                    </div>
-                    {file.downloadUrl ? (
-                      <a
-                        href={file.downloadUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-sm font-semibold text-cyan hover:text-white"
-                      >
-                        Download
-                        <span className="sr-only"> {file.file_name}</span>
-                      </a>
                     ) : (
-                      <span className="text-xs text-slate-500">
-                        Unavailable
-                      </span>
+                      <ul className="divide-y divide-white/[0.08]">
+                        {requests.map((request) => (
+                          <li
+                            key={request.id}
+                            className="py-3.5 first:pt-0 last:pb-0"
+                          >
+                            <div className="flex flex-wrap items-start justify-between gap-3">
+                              <div className="min-w-0">
+                                <h3 className="text-sm font-semibold text-silver">
+                                  {request.title}
+                                </h3>
+                                <p className="mt-0.5 font-mono text-xs text-muted">
+                                  Sent {formatDate(request.created_at)} ·{' '}
+                                  Priority: {PRIORITY_LABELS[request.priority]}
+                                  {projects.length > 1 &&
+                                    ` · ${projectNames.get(request.project_id) ?? ''}`}
+                                </p>
+                              </div>
+                              <span
+                                className={cn(
+                                  'shrink-0 rounded border px-2 py-0.5 font-mono text-[11px] font-medium uppercase tracking-[0.06em]',
+                                  requestTone[request.status],
+                                )}
+                              >
+                                {REQUEST_STATUS_LABELS[request.status]}
+                              </span>
+                            </div>
+                            <p className="mt-2 line-clamp-3 whitespace-pre-line text-sm leading-6 text-slate-300">
+                              {request.details}
+                            </p>
+                            {request.studio_note && (
+                              <p className="mt-2.5 rounded-lg border border-emerald/25 bg-emerald/[0.06] px-3 py-2 text-xs leading-5 text-slate-200">
+                                <span className="font-mono font-semibold uppercase tracking-[0.06em] text-emerald">
+                                  Studio note:{' '}
+                                </span>
+                                {request.studio_note}
+                              </p>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
                     )}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        </div>
+                  </section>
 
-        <aside className="min-w-0 space-y-6" aria-label="Client actions">
-          {projects.length > 0 && (
-            <section
-              id="request-change"
-              aria-labelledby="request-change-heading"
-              className="scroll-mt-24 rounded-3xl border border-electric/30 bg-electric/[0.08] p-6"
-            >
-              <p className={cn(eyebrow, 'text-cyan')}>Request a change</p>
-              <h2
-                id="request-change-heading"
-                className="mt-2 text-xl font-semibold text-white"
-              >
-                Tell us what to update
-              </h2>
-              <PortalForm
-                action={submitChangeRequest}
-                submitLabel="Send request"
-                className="mt-5"
-              >
-                <ProjectPicker projects={projects} />
-                <label className={labelClass}>
-                  What should change?
-                  <input
-                    name="title"
-                    required
-                    minLength={3}
-                    maxLength={200}
-                    placeholder="e.g. Update hours on the contact page"
-                    className={fieldClass}
-                  />
-                </label>
-                <label className={labelClass}>
-                  Details
-                  <textarea
-                    name="details"
-                    required
-                    minLength={10}
-                    maxLength={5000}
-                    rows={5}
-                    placeholder="New wording, what to replace, anything we should know."
-                    className={fieldClass}
-                  />
-                </label>
-                <label className={labelClass}>
-                  Page link{' '}
-                  <span className="font-normal text-slate-400">(optional)</span>
-                  <input
-                    name="pageUrl"
-                    type="url"
-                    inputMode="url"
-                    placeholder="https://"
-                    className={fieldClass}
-                  />
-                </label>
-                <label className={labelClass}>
-                  Priority
-                  <select
-                    name="priority"
-                    defaultValue="normal"
-                    className={fieldClass}
+                  {/* 5. Shared Files List */}
+                  <section
+                    id="files"
+                    aria-labelledby="files-heading"
+                    className={cn(cardClass, 'scroll-mt-24')}
                   >
-                    <option value="low">Low: whenever convenient</option>
-                    <option value="normal">Normal</option>
-                    <option value="high">High</option>
-                    {premium && (
-                      <option value="urgent">Urgent (premium)</option>
+                    <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                      <h2
+                        id="files-heading"
+                        className="font-display text-lg font-semibold text-silver"
+                      >
+                        Shared Files
+                      </h2>
+                      <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted">
+                        {files.length} {files.length === 1 ? 'file' : 'files'}
+                      </span>
+                    </div>
+                    {files.length === 0 ? (
+                      <p className="text-sm leading-6 text-muted">
+                        Logos, photos, copy, and documents you share, plus
+                        anything the studio sends you, will be listed here.
+                      </p>
+                    ) : (
+                      <ul className="divide-y divide-white/[0.08]">
+                        {files.map((file) => {
+                          const kind = mediaKind(file.file_name);
+                          return (
+                            <li
+                              key={file.id}
+                              className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                            >
+                              <div className="flex min-w-0 items-center gap-3">
+                                <span
+                                  aria-hidden="true"
+                                  className={cn(
+                                    'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-void/70',
+                                    kind === 'video'
+                                      ? 'text-plasma'
+                                      : kind === 'still'
+                                        ? 'text-emerald'
+                                        : 'text-electric',
+                                  )}
+                                >
+                                  <FilesIcon className="h-4 w-4" />
+                                </span>
+                                <div className="min-w-0">
+                                  <p className="truncate text-sm font-medium text-silver">
+                                    {file.file_name}
+                                  </p>
+                                  <p className="mt-0.5 font-mono text-xs text-muted">
+                                    {file.uploaded_by === 'studio'
+                                      ? 'Studio'
+                                      : 'You'}{' '}
+                                    · {formatBytes(file.size_bytes)} ·{' '}
+                                    {formatDate(file.created_at)}
+                                    {file.note ? ` · ${file.note}` : ''}
+                                  </p>
+                                </div>
+                              </div>
+                              {file.downloadUrl ? (
+                                <a
+                                  href={file.downloadUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.05] px-3 py-1.5 text-xs font-semibold text-silver transition hover:border-plasma/50 hover:text-plasma focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma"
+                                >
+                                  <DownloadIcon className="h-3.5 w-3.5" />
+                                  <span>Download</span>
+                                  <span className="sr-only">
+                                    {' '}
+                                    {file.file_name}
+                                  </span>
+                                </a>
+                              ) : (
+                                <span className="font-mono text-xs text-steel">
+                                  Unavailable
+                                </span>
+                              )}
+                            </li>
+                          );
+                        })}
+                      </ul>
                     )}
-                  </select>
-                </label>
-                <label className={labelClass}>
-                  Attachments{' '}
-                  <span className="font-normal text-slate-400">
-                    (optional, up to 5)
-                  </span>
-                  <input
-                    name="attachments"
-                    type="file"
-                    multiple
-                    accept={UPLOAD_ACCEPT}
+                  </section>
+                </div>
+
+                {/* RIGHT COLUMN (Rail: 4 cols) */}
+                <aside
+                  className="min-w-0 space-y-5 lg:col-span-4"
+                  aria-label="Client actions and site status"
+                >
+                  {/* 1. Request a Change Form */}
+                  {projects.length > 0 && activeProject && (
+                    <section
+                      id="request-change"
+                      aria-labelledby="request-change-heading"
+                      className={cn(cardClass, 'scroll-mt-24')}
+                    >
+                      <h2
+                        id="request-change-heading"
+                        className="font-display text-lg font-semibold text-silver"
+                      >
+                        Request a Change
+                      </h2>
+                      <PortalForm
+                        action={submitChangeRequest}
+                        submitLabel="Submit request"
+                        variant="plasma"
+                        fullWidthSubmit
+                        className="mt-4"
+                      >
+                        <ProjectPickerField
+                          projects={projects}
+                          selectedProjectId={activeProject.id}
+                        />
+                        <label className={portalLabelClass}>
+                          Title
+                          <input
+                            name="title"
+                            required
+                            minLength={3}
+                            maxLength={PORTAL_LIMITS.titleChars}
+                            placeholder="e.g. Update hours on the contact page"
+                            className={fieldClass}
+                          />
+                        </label>
+                        <label className={portalLabelClass}>
+                          Description
+                          <textarea
+                            name="details"
+                            required
+                            minLength={10}
+                            maxLength={PORTAL_LIMITS.detailsChars}
+                            rows={4}
+                            placeholder="New wording, what to replace, anything we should know..."
+                            className={fieldClass}
+                          />
+                        </label>
+                        <label className={portalLabelClass}>
+                          Page link{' '}
+                          <span className="font-sans normal-case tracking-normal text-steel">
+                            (optional)
+                          </span>
+                          <input
+                            name="pageUrl"
+                            type="url"
+                            inputMode="url"
+                            placeholder="https://"
+                            className={fieldClass}
+                          />
+                        </label>
+                        <label className={portalLabelClass}>
+                          Priority
+                          <select
+                            name="priority"
+                            defaultValue="normal"
+                            className={fieldClass}
+                          >
+                            <option value="low">
+                              Low: whenever convenient
+                            </option>
+                            <option value="normal">Normal</option>
+                            <option value="high">High</option>
+                            {premium && (
+                              <option value="urgent">Urgent (premium)</option>
+                            )}
+                          </select>
+                        </label>
+                        <label className={portalLabelClass}>
+                          Attachments{' '}
+                          <span className="font-sans normal-case tracking-normal text-steel">
+                            (optional, up to {PORTAL_LIMITS.filesPerSubmission})
+                          </span>
+                          <input
+                            name="attachments"
+                            type="file"
+                            multiple
+                            accept={UPLOAD_ACCEPT}
+                            className={cn(
+                              fieldClass,
+                              'file:mr-3 file:rounded-md file:border-0 file:bg-white/10 file:px-3 file:py-1 file:text-xs file:font-semibold file:text-silver',
+                            )}
+                          />
+                        </label>
+                      </PortalForm>
+                    </section>
+                  )}
+
+                  {/* 2. Media and Uploads Center */}
+                  {projects.length > 0 && activeProject && (
+                    <section
+                      id="upload-files"
+                      aria-labelledby="upload-heading"
+                      className={cn(cardClass, 'scroll-mt-24')}
+                    >
+                      <div className="mb-4 flex items-center justify-between gap-2">
+                        <h2
+                          id="upload-heading"
+                          className="font-display text-lg font-semibold text-silver"
+                        >
+                          Media and uploads center
+                        </h2>
+                        <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-muted">
+                          Media queue
+                        </span>
+                      </div>
+                      <PortalForm
+                        action={uploadClientFiles}
+                        submitLabel="Upload files"
+                        busyLabel="Uploading…"
+                        variant="plasma"
+                        fullWidthSubmit
+                      >
+                        <ProjectPickerField
+                          projects={projects}
+                          selectedProjectId={activeProject.id}
+                        />
+                        <MediaUploader />
+                        <label className={portalLabelClass}>
+                          Upload note{' '}
+                          <span className="font-sans normal-case tracking-normal text-steel">
+                            (optional)
+                          </span>
+                          <input
+                            name="note"
+                            maxLength={PORTAL_LIMITS.noteChars}
+                            placeholder="Add context for these assets..."
+                            className={fieldClass}
+                          />
+                        </label>
+                      </PortalForm>
+                    </section>
+                  )}
+
+                  {/* 3. SiteHub Panels: Website, Site Wellness, Data Analytics, Shared Folder */}
+                  {activeProject && (
+                    <SiteHubPanels
+                      project={activeProject}
+                      insight={insights[activeProject.id]}
+                      showProjectTag={projects.length > 1}
+                    />
+                  )}
+
+                  {/* 4. Book Time CTA */}
+                  <BookingModal
+                    label={
+                      <>
+                        <CalendarIcon className="h-4 w-4" />
+                        <span>Book time</span>
+                      </>
+                    }
+                    className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-plasma px-4 py-3 font-display text-sm font-semibold text-void shadow-[0_0_24px_rgba(0,240,255,0.22)] transition hover:bg-plasma/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma focus-visible:ring-offset-2 focus-visible:ring-offset-void"
+                  />
+
+                  {/* 5. Talk to a Person Card */}
+                  <section
+                    id="support"
+                    aria-labelledby="support-heading"
                     className={cn(
-                      fieldClass,
-                      'file:mr-3 file:rounded-full file:border-0 file:bg-white/10 file:px-3 file:py-1 file:text-xs file:font-semibold file:text-white',
+                      cardClass,
+                      premium && 'aether-card--coral',
+                      'scroll-mt-24',
                     )}
-                  />
-                </label>
-              </PortalForm>
-            </section>
-          )}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <h2
+                        id="support-heading"
+                        className="font-display text-base font-semibold text-silver"
+                      >
+                        Talk to a person
+                      </h2>
+                      <span
+                        className={cn(
+                          'font-mono text-[10px] uppercase tracking-[0.08em]',
+                          premium ? 'text-coral' : 'text-emerald',
+                        )}
+                      >
+                        {premium ? 'Premium support' : 'Direct support'}
+                      </span>
+                    </div>
+                    <p className="mt-1.5 text-xs leading-5 text-muted">
+                      Direct line to Fee The Developer.
+                    </p>
+                    <div className="mt-4 space-y-2.5">
+                      <a
+                        className="flex items-center gap-2.5 rounded-lg px-1 py-1 font-mono text-xs text-silver transition hover:text-plasma focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma"
+                        href={`mailto:${siteConfig.email}`}
+                      >
+                        <MailIcon className="h-4 w-4 shrink-0 text-plasma" />
+                        <span className="truncate">{siteConfig.email}</span>
+                      </a>
+                      <a
+                        className="flex items-center gap-2.5 rounded-lg px-1 py-1 font-mono text-xs text-silver transition hover:text-plasma focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma"
+                        href={`tel:${siteConfig.phone}`}
+                      >
+                        <PhoneIcon className="h-4 w-4 shrink-0 text-plasma" />
+                        <span>{siteConfig.phoneDisplay}</span>
+                      </a>
+                      <a
+                        className="flex items-center gap-2.5 rounded-lg px-1 py-1 font-mono text-xs text-emerald transition hover:text-silver focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma"
+                        href={siteConfig.whatsappUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <MessagesIcon className="h-4 w-4 shrink-0 text-emerald" />
+                        <span>WhatsApp</span>
+                        <span className="sr-only">(opens in a new tab)</span>
+                      </a>
+                    </div>
+                  </section>
 
-          {projects.length > 0 && (
-            <section
-              id="upload-files"
-              aria-labelledby="upload-heading"
-              className={panel}
-            >
-              <p className={cn(eyebrow, 'text-cyan')}>Media center</p>
-              <h2
-                id="upload-heading"
-                className="mt-2 text-xl font-semibold text-white"
-              >
-                Send videos, photos and files
-              </h2>
-              <p className="mt-2 text-sm leading-6 text-slate-400">
-                Videos, photos (iPhone photos too), PDFs, Office files or ZIP.
-                The studio sees them with your note.
-              </p>
-              <PortalForm
-                action={uploadClientFiles}
-                submitLabel="Upload"
-                busyLabel="Uploading…"
-                className="mt-5"
-              >
-                <ProjectPicker projects={projects} />
-                <MediaUploader />
-                <label className={labelClass}>
-                  Note{' '}
-                  <span className="font-normal text-slate-400">(optional)</span>
-                  <input
-                    name="note"
-                    maxLength={500}
-                    placeholder="e.g. New team photos for the About page"
-                    className={fieldClass}
-                  />
-                </label>
-              </PortalForm>
-            </section>
-          )}
-
-          <section
-            id="support"
-            aria-labelledby="support-heading"
-            className={cn(
-              'scroll-mt-24 rounded-3xl border p-6',
-              premium
-                ? 'border-redglow/30 bg-redglow/[0.06]'
-                : 'border-greenglow/25 bg-greenglow/[0.07]',
-            )}
-          >
-            <p
-              className={cn(
-                eyebrow,
-                premium ? 'text-redglow' : 'text-greenglow',
-              )}
-            >
-              {premium ? 'Premium support' : 'Support'}
-            </p>
-            <h2
-              id="support-heading"
-              className="mt-2 text-xl font-semibold text-white"
-            >
-              Talk to Fee The Developer
-            </h2>
-            <p className="mt-3 text-sm leading-6 text-slate-300">
-              Book a call to walk through changes, or reach out directly.
-            </p>
-            <BookingModal
-              label="Book a call"
-              className="mt-5 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2.5 text-sm font-semibold text-black transition hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-greenglow/60"
-            />
-            <div className="mt-5 space-y-2 text-sm">
-              <a
-                className="block text-slate-300 hover:text-white"
-                href={`mailto:${siteConfig.email}`}
-              >
-                {siteConfig.email}
-              </a>
-              <a
-                className="block text-slate-300 hover:text-white"
-                href={`tel:${siteConfig.phone}`}
-              >
-                {siteConfig.phoneDisplay}
-              </a>
-              <a
-                className="block text-slate-300 hover:text-white"
-                href={siteConfig.whatsappUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                WhatsApp
-              </a>
+                  <p className="px-1 text-xs leading-5 text-steel">
+                    Signed in as {client.email}. Files are stored privately and
+                    download links expire after 30 minutes.
+                  </p>
+                </aside>
+              </div>
             </div>
-          </section>
-
-          <p className="px-1 text-xs leading-5 text-slate-500">
-            Signed in as {client.email}. Files are stored privately and download
-            links expire after 30 minutes.
-          </p>
-        </aside>
+          )}
+        </div>
       </div>
-      <PortalTabBar newMessages={newMessages} />
+
+      <PortalTabBar
+        newMessages={newMessages}
+        activeTab={view === 'messages' ? 'messages' : activeTab}
+        onSelectTab={handleMobileTab}
+      />
     </main>
   );
 }

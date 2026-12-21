@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { siteConfig } from '@/lib/site-config';
 
 export function BookingModal({
@@ -8,7 +8,7 @@ export function BookingModal({
   label = 'Book now',
 }: {
   className?: string;
-  label?: string;
+  label?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const dialogId = useId().replace(/:/g, '');

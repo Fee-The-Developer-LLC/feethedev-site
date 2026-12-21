@@ -18,6 +18,8 @@ import {
 import { PORTAL_LIMITS, UPLOAD_ACCEPT, formatBytes } from '@/lib/portal/shared';
 import { cn } from '@/lib/utils';
 
+import { UploadCloudIcon } from './PortalIcons';
+
 /** Extensions a browser can draw as a thumbnail. HEIC and SVG show a label. */
 const PREVIEWABLE = new Set(['png', 'jpg', 'jpeg', 'webp', 'gif']);
 
@@ -26,10 +28,10 @@ function KindIcon({ kind }: { kind: ReturnType<typeof mediaKind> }) {
     <svg
       aria-hidden="true"
       viewBox="0 0 24 24"
-      className="h-6 w-6"
+      className="h-5 w-5"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.6"
+      strokeWidth="1.7"
       strokeLinecap="round"
       strokeLinejoin="round"
     >
@@ -196,24 +198,31 @@ export function MediaUploader() {
         onDragLeave={() => setDragging(false)}
         onDrop={onDrop}
         className={cn(
-          'rounded-2xl border border-dashed p-5 text-center transition-colors',
-          dragging ? 'border-cyan bg-cyan/10' : 'border-white/20 bg-black/25',
+          'flex flex-col items-center justify-center rounded-xl border border-dashed p-5 text-center transition-colors',
+          dragging
+            ? 'border-plasma bg-plasma/10'
+            : 'border-white/15 bg-void/70 hover:border-plasma/50',
         )}
       >
-        <p className="text-sm font-semibold text-white">
-          Drop videos and photos here
+        <span className="mb-2.5 flex h-10 w-10 items-center justify-center rounded-lg border border-plasma/25 bg-plasma/10 text-plasma">
+          <UploadCloudIcon className="h-5 w-5" />
+        </span>
+        <p className="text-sm font-medium text-silver">
+          Drop videos, stills, or documents here
         </p>
-        <p className="mt-1 text-xs leading-5 text-slate-400">
-          Videos: MP4, MOV. Stills: PNG, JPG, WEBP, HEIC. Documents work too. Up
-          to {formatBytes(PORTAL_LIMITS.fileBytes)} per file,{' '}
-          {PORTAL_LIMITS.filesPerSubmission} files per upload.
+        <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.06em] text-muted">
+          MP4, MOV · PNG, JPG, WEBP, HEIC · PDF &amp; DOCS
+        </p>
+        <p className="mt-1 text-xs text-steel">
+          Up to {formatBytes(PORTAL_LIMITS.fileBytes)} per file ·{' '}
+          {PORTAL_LIMITS.filesPerSubmission} files per upload
         </p>
         <button
           ref={chooseRef}
           type="button"
           disabled={full}
           onClick={() => inputRef.current?.click()}
-          className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full border border-white/20 bg-white/[0.08] px-5 py-2 text-sm font-semibold text-white hover:bg-white/[0.14] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-greenglow/60 disabled:cursor-not-allowed disabled:opacity-50"
+          className="mt-4 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-white/15 bg-white/[0.06] px-4 py-2 text-sm font-semibold text-silver transition hover:border-plasma/50 hover:text-plasma focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma focus-visible:ring-offset-2 focus-visible:ring-offset-void disabled:cursor-not-allowed disabled:opacity-50"
         >
           {staged.length > 0 ? 'Add more files' : 'Choose files'}
         </button>
@@ -222,7 +231,7 @@ export function MediaUploader() {
       {problems.length > 0 && (
         <ul
           role="alert"
-          className="mt-3 space-y-1.5 rounded-xl border border-coral/30 bg-coral/10 p-3 text-sm text-coral"
+          className="mt-3 space-y-1.5 rounded-xl border border-coral/35 bg-coral/10 p-3 text-sm text-coral"
         >
           {problems.map((problem, index) => (
             <li key={`${problem.name}-${index}`}>{problem.message}</li>
@@ -231,63 +240,96 @@ export function MediaUploader() {
       )}
 
       {staged.length > 0 ? (
-        <ul className="mt-3 space-y-2" aria-label="Files ready to upload">
-          {staged.map((item) => {
-            const kind = mediaKind(item.file.name);
-            return (
-              <li
-                key={item.id}
-                className="flex items-center gap-3 rounded-2xl border border-white/10 bg-black/25 p-2.5"
-              >
-                <span
-                  className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-white/[0.05] text-slate-300"
-                  aria-hidden="true"
+        <div className="mt-3 space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted">
+              Staged queue
+            </span>
+            <span className="font-mono text-[11px] tabular-nums text-plasma">
+              {staged.length} / {PORTAL_LIMITS.filesPerSubmission} READY
+            </span>
+          </div>
+          <ul className="space-y-2" aria-label="Files ready to upload">
+            {staged.map((item) => {
+              const kind = mediaKind(item.file.name);
+              const ext = fileExtension(item.file.name).toUpperCase() || 'FILE';
+              return (
+                <li
+                  key={item.id}
+                  className="rounded-xl border border-white/[0.08] bg-void/80 p-3"
                 >
-                  {item.previewUrl ? (
-                    // Local blob preview of the client's own file; next/image
-                    // cannot optimize a blob URL.
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={item.previewUrl}
-                      alt=""
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <KindIcon kind={kind} />
-                  )}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium text-white">
-                    {item.file.name}
-                  </span>
-                  <span className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-slate-400">
-                    <span className="rounded-full border border-white/15 px-2 py-0.5 font-semibold uppercase tracking-wide text-slate-200">
-                      {MEDIA_KIND_LABELS[kind]} ·{' '}
-                      {fileExtension(item.file.name)}
+                  <div className="flex items-center gap-3">
+                    <span
+                      className={cn(
+                        'flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-white/[0.04]',
+                        kind === 'video'
+                          ? 'text-plasma'
+                          : kind === 'still'
+                            ? 'text-emerald'
+                            : 'text-electric',
+                      )}
+                      aria-hidden="true"
+                    >
+                      {item.previewUrl ? (
+                        // Local blob preview of the client's own file; next/image
+                        // cannot optimize a blob URL.
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={item.previewUrl}
+                          alt=""
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <KindIcon kind={kind} />
+                      )}
                     </span>
-                    {formatBytes(item.file.size)}
-                  </span>
-                </span>
-                <button
-                  type="button"
-                  ref={(node) => {
-                    if (node) removeRefs.current.set(item.id, node);
-                    else removeRefs.current.delete(item.id);
-                  }}
-                  onClick={() => removeFile(item.id)}
-                  aria-label={`Remove ${item.file.name}`}
-                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-white/15 px-3 text-xs font-semibold text-slate-200 hover:border-white/40 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-greenglow/60"
-                >
-                  Remove
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium text-silver">
+                        {item.file.name}
+                      </span>
+                      <span className="mt-1 flex flex-wrap items-center gap-1.5">
+                        <span
+                          className={cn(
+                            'rounded px-1.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-[0.06em]',
+                            kind === 'video'
+                              ? 'border border-electric/30 bg-electric/15 text-blue-200'
+                              : kind === 'still'
+                                ? 'border border-emerald/30 bg-emerald/15 text-emerald'
+                                : 'border border-white/15 bg-white/[0.06] text-muted',
+                          )}
+                        >
+                          {MEDIA_KIND_LABELS[kind]} · {ext}
+                        </span>
+                        <span className="rounded bg-white/[0.05] px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-muted">
+                          {formatBytes(item.file.size)}
+                        </span>
+                        <span className="font-mono text-[10px] font-medium uppercase tracking-[0.06em] text-emerald">
+                          Ready
+                        </span>
+                      </span>
+                    </span>
+                    <button
+                      type="button"
+                      ref={(node) => {
+                        if (node) removeRefs.current.set(item.id, node);
+                        else removeRefs.current.delete(item.id);
+                      }}
+                      onClick={() => removeFile(item.id)}
+                      aria-label={`Remove ${item.file.name}`}
+                      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-white/15 px-3 text-xs font-semibold text-slate-200 transition hover:border-coral/50 hover:text-coral focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       ) : (
-        <p className="mt-3 text-sm text-slate-400">
+        <p className="mt-3 text-xs leading-5 text-steel">
           No files selected yet. Choose up to {PORTAL_LIMITS.filesPerSubmission}{' '}
-          videos or photos to share with the studio.
+          videos, photos, or documents to share with the studio.
         </p>
       )}
 
