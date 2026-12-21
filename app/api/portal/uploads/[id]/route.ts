@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { getDb, getUploadsBucket, nowIso, type R2UploadedPart } from '@/lib/db';
+import { notifyStudioOfClientFile } from '@/lib/portal/notify';
 import { getPortalViewer } from '@/lib/portal/server';
 import {
   ALLOWED_UPLOADS,
@@ -81,9 +82,9 @@ export async function POST(
 
   const uploadedBy = query.get('as') === 'studio' ? 'studio' : 'client';
   const project = await db
-    .prepare('select client_id from portal_projects where id = ?')
+    .prepare('select client_id, name from portal_projects where id = ?')
     .bind(projectId)
-    .first<{ client_id: string }>();
+    .first<{ client_id: string; name: string }>();
   const allowed =
     uploadedBy === 'studio'
       ? viewer.isAdmin
@@ -198,8 +199,9 @@ export async function POST(
         typeof body.note === 'string'
           ? body.note.trim().slice(0, PORTAL_LIMITS.noteChars)
           : '';
+      let isNew = false;
       try {
-        await db
+        const result = await db
           .prepare(
             `insert into portal_files
               (id, project_id, client_id, change_request_id, storage_path,
@@ -221,10 +223,27 @@ export async function POST(
             nowIso(),
           )
           .run();
+        isNew = (result.meta.changes ?? 0) > 0;
       } catch (error) {
         // Never keep an object no record points to.
         await bucket.delete(key);
         throw error;
+      }
+      if (
+        isNew &&
+        uploadedBy === 'client' &&
+        !changeRequestId &&
+        viewer.client
+      ) {
+        await notifyStudioOfClientFile({
+          clientName: viewer.client.display_name,
+          company: viewer.client.company,
+          projectId,
+          projectName: project.name,
+          fileName,
+          sizeBytes: size,
+          note: note || null,
+        });
       }
       return reply({ stored: true });
     }

@@ -3,7 +3,10 @@
 import { revalidatePath } from 'next/cache';
 
 import { getPortalViewer } from '@/lib/portal/server';
-import { notifyStudioOfClientMessage } from '@/lib/portal/notify';
+import {
+  notifyStudioOfChangeRequest,
+  notifyStudioOfClientMessage,
+} from '@/lib/portal/notify';
 import { PORTAL_LIMITS, type ActionResult } from '@/lib/portal/shared';
 import { getDb, nowIso } from '@/lib/db';
 import type { PortalPriority } from '@/lib/db/types';
@@ -26,11 +29,13 @@ async function authorizeProject(projectId: string) {
   if (!db) return null;
 
   const row = await db
-    .prepare('select id from portal_projects where id = ? and client_id = ?')
+    .prepare('select name from portal_projects where id = ? and client_id = ?')
     .bind(projectId, viewer.client.id)
-    .first();
+    .first<{ name: string }>();
 
-  return row ? { viewer, client: viewer.client, db, projectId } : null;
+  return row
+    ? { viewer, client: viewer.client, db, projectId, projectName: row.name }
+    : null;
 }
 
 export async function submitChangeRequest(
@@ -74,11 +79,12 @@ export async function submitChangeRequest(
       : priorityInput;
 
   const now = nowIso();
+  let isNew = false;
   let saved: { id: string } | null;
   try {
     // A repeated submission_id (double submit) inserts nothing; any other
     // constraint failure throws and is reported to the client.
-    await access.db
+    const result = await access.db
       .prepare(
         `insert into portal_change_requests
           (id, submission_id, project_id, client_id, title, details, page_url,
@@ -100,6 +106,7 @@ export async function submitChangeRequest(
         now,
       )
       .run();
+    isNew = (result.meta.changes ?? 0) > 0;
     // The id lets the browser attach files, also after a repeated submit.
     saved = await access.db
       .prepare(
@@ -117,6 +124,23 @@ export async function submitChangeRequest(
 
   if (!saved) {
     return { ok: false, message: 'Refresh the page and try again.' };
+  }
+
+  if (isNew) {
+    const fileCount = Number(text(form, 'fileCount'));
+    await notifyStudioOfChangeRequest({
+      requestId: saved.id,
+      clientName: access.client.display_name,
+      company: access.client.company,
+      projectName: access.projectName,
+      title,
+      details,
+      priority,
+      pageUrl: pageUrl || null,
+      fileCount: Number.isInteger(fileCount)
+        ? Math.min(Math.max(fileCount, 0), PORTAL_LIMITS.filesPerSubmission)
+        : 0,
+    });
   }
 
   revalidatePath('/dashboard');

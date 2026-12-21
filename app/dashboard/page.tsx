@@ -4,6 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { BookingModal } from '@/components/BookingModal';
+import { BookingCalendar } from '@/components/portal/BookingCalendar';
 import {
   ArrowIcon,
   ClientWorkspaceView,
@@ -195,6 +196,8 @@ export default async function DashboardPage() {
                 )}
               </div>
             </section>
+
+            <BookingCalendar />
 
             <section aria-labelledby="community-heading">
               <div className="mb-4">

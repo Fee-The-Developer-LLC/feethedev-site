@@ -52,6 +52,7 @@ export function PortalUploadForm({
 
     let saved: ActionResult | null = null;
     if (saveFirst) {
+      data.set('fileCount', String(files.length));
       saved = await saveFirst(data);
       if (!saved.ok || files.length === 0) return saved;
     }

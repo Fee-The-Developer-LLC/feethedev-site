@@ -31,6 +31,7 @@ import {
 import { siteConfig } from '@/lib/site-config';
 import { cn } from '@/lib/utils';
 
+import { BookingCalendar } from './BookingCalendar';
 import { MediaUploader } from './MediaUploader';
 import { MessagesWorkspace } from './MessagesWorkspace';
 import { PortalForm, fieldClass, portalLabelClass } from './PortalForm';
@@ -1431,6 +1432,9 @@ export function ClientWorkspaceView({
                         </ul>
                       )}
                     </section>
+
+                    {/* 6. Appointment calendar */}
+                    <BookingCalendar />
                   </div>
 
                   {/* RIGHT COLUMN (Rail: 4 cols) */}
