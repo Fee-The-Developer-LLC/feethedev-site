@@ -264,6 +264,7 @@ export function ClientWorkspaceView({
   plan,
   thread,
   isAdmin,
+  initialView = 'overview',
 }: {
   client: PortalClientRow;
   firstName: string | null;
@@ -274,6 +275,7 @@ export function ClientWorkspaceView({
   plan: DashboardPlan | null;
   thread: PortalThread;
   isAdmin: boolean;
+  initialView?: 'overview' | 'messages';
 }) {
   const { projects, updates, requests, files } = workspace;
   // "Priority requests" in admin. It is not a paid plan.
@@ -290,8 +292,8 @@ export function ClientWorkspaceView({
   ).length;
   const previewMessages = thread.messages.slice(0, 3);
 
-  const [view, setView] = useState<'overview' | 'messages'>('overview');
-  const [activeTab, setActiveTab] = useState<PortalTabId>('overview');
+  const [view, setView] = useState<'overview' | 'messages'>(initialView);
+  const [activeTab, setActiveTab] = useState<PortalTabId>(initialView);
   const [quickReplyOpen, setQuickReplyOpen] = useState(false);
   const [selectedProjectId, setSelectedProjectId] = useState<string>(
     projects[0]?.id ?? '',

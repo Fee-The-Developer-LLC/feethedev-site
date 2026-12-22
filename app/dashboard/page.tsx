@@ -50,7 +50,7 @@ export default async function DashboardPage({
   const viewer = await getPortalViewer();
   if (!viewer) redirect('/sign-in?redirect_url=/dashboard');
 
-  const { billing } = await searchParams;
+  const { billing, view } = await searchParams;
   const returned = typeof billing === 'string' ? billing : undefined;
 
   // An account with no client record starts from the automatic cards. When the
@@ -94,6 +94,7 @@ export default async function DashboardPage({
         services={services}
         plan={plan}
         thread={thread}
+        initialView={view === 'messages' ? 'messages' : 'overview'}
         isAdmin={viewer.isAdmin}
       />
     );
