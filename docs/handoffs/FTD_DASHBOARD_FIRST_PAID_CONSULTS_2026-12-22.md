@@ -30,7 +30,7 @@ Recommended flow (the same one already used for Hairline Matters):
 2. Make a second, unpaid appointment schedule for current clients and set its link as `NEXT_PUBLIC_CLIENT_BOOKING_URL`. The dashboard booking calendar uses it, so clients are not charged the new-client fee.
 3. Site copy (this branch): every "free consultation" line now says paid consultation; the popup adds "Already a client? Use your client dashboard". Optional `NEXT_PUBLIC_CONSULT_PRICE` shows the price in the popup.
 4. Optional `NEXT_PUBLIC_STUDIO_NOTICE` shows a short note at the top of client Messages (for example limited availability). Default off.
-5. WhatsApp front desk: update its prompt on a branch (not published) once the price is set: paid consultation, correct booking link, send current clients to the dashboard. Publish on his yes.
+5. WhatsApp front desk: updated on ElevenLabs branch `paid-consult-49` (draft, not published): $49 paid consultation booked at feethedeveloper.com, current clients sent to /dashboard, old book.feethedeveloper.com link removed. Publish on his yes.
 
 **Price set by King Fee on 2026-12-22: $49 per new-client consultation.** The site shows $49 by default; the Google booking page must charge the same.
 
@@ -42,7 +42,7 @@ Options he chose from: Reference points from the published catalog (feethedevelo
 | $99 | Same tier as the published Get Found on Google setup |
 | $61.25 per 30 min / $122.50 per hour | The studio's internal estimating rate (lib/pricing-catalog.json, not published) |
 
-Open choices for him: length (15, 30 or 60 minutes), whether the fee is credited toward a build, and whether the 30% veteran discount applies (Google booking pages take one price; a discount would need a second page or a promo code at Stripe).
+Still open: length (15, 30 or 60 minutes), whether the fee is credited toward a build, and whether the 30% veteran discount applies (Google booking pages take one price; a discount would need a second page or a promo code at Stripe).
 
 ## 3. Brand avatars, voices and messages: what exists (Drive, ElevenLabs, Fish Audio)
 
@@ -65,7 +65,7 @@ Build order proposed: FTD first (front desk prompt and voice, refreshed end card
 - Merge the draft PR (merging deploys).
 - Set Workers Builds variables `NEXT_PUBLIC_CLIENT_BOOKING_URL`, optionally `NEXT_PUBLIC_CONSULT_PRICE` and `NEXT_PUBLIC_STUDIO_NOTICE`.
 - Turn on Require payment in Google Calendar and set the price (his account).
-- Publish the WhatsApp front desk update.
+- Publish the WhatsApp front desk branch `paid-consult-49`.
 - Any voice, avatar or video generation (credits).
 - Any post or client message.
 - Clear the GitHub org billing lock so CI runs again.
