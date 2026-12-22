@@ -1,7 +1,8 @@
 import 'server-only';
 
 import { getPortalChatWebhook, getPortalMailer } from '@/lib/db';
-import type { PortalPriority } from '@/lib/db/types';
+import type { PortalClientRow, PortalPriority } from '@/lib/db/types';
+import type { BillingAlert } from '@/lib/portal/billing';
 import { PRIORITY_LABELS, formatBytes } from '@/lib/portal/shared';
 import { siteConfig } from '@/lib/site-config';
 
@@ -180,4 +181,35 @@ export async function notifyStudioOfClientFile(input: {
   ].filter((line): line is string => line !== null);
   const day = new Date().toISOString().slice(0, 10);
   return postToGoogleChat(lines.join('\n'), `files-${input.projectId}-${day}`);
+}
+
+const BILLING_TEXT: Record<BillingAlert['kind'], string> = {
+  started: 'started a monthly service.',
+  cancelled: 'cancelled a monthly service.',
+  'payment-failed': 'had a monthly payment fail.',
+  refund: 'was refunded a monthly payment.',
+  dispute: 'disputed a monthly payment with their bank.',
+  fraud: 'made a monthly payment that Stripe warns may be fraud.',
+  'maybe-paid':
+    'tried to start a monthly service that someone with their email may already pay for.',
+};
+
+/** Google Chat alert about a monthly plan. Fails soft: it is also in admin. */
+export async function notifyStudioOfBilling(input: {
+  kind: BillingAlert['kind'];
+  client: Pick<PortalClientRow, 'display_name' | 'company'> | null;
+  service: string;
+}): Promise<boolean> {
+  const { kind, client, service } = input;
+  const who = client
+    ? clientLabel(client.display_name, client.company)
+    : 'Someone not attached to a client';
+  const plans = new URL('/dashboard/admin#plans', siteConfig.siteUrl);
+  return postToGoogleChat(
+    [
+      `${who} ${BILLING_TEXT[kind]}`,
+      `Service: ${oneLine(service, 300)}`,
+      `Open plans and payments: ${plans.toString()}`,
+    ].join('\n'),
+  );
 }

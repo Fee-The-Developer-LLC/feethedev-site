@@ -9,13 +9,18 @@ import {
   ArrowIcon,
   ClientWorkspaceView,
 } from '@/components/portal/ClientWorkspaceView';
+import { PlanPanel } from '@/components/portal/PlanPanel';
 import { ServicesSection } from '@/components/portal/ServicesSection';
+import type { PortalClientServiceRow, PortalProjectRow } from '@/lib/db/types';
+import { loadDashboardPlan } from '@/lib/portal/billing-deps';
 import {
   getPortalViewer,
   loadClientMessages,
   loadClientServices,
   loadClientWorkspace,
   markMessagesRead,
+  type ClientWorkspace,
+  type PortalThread,
 } from '@/lib/portal/server';
 import { servicesView } from '@/lib/portal/service-view';
 import { loadProjectInsights } from '@/lib/portal/site-insights';
@@ -35,43 +40,63 @@ const hasClerkKeys = Boolean(
 const panelClass =
   'rounded-xl border border-white/[0.08] bg-card/85 p-6 backdrop-blur-md';
 
-export default async function DashboardPage() {
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   if (!hasClerkKeys) notFound();
 
   const viewer = await getPortalViewer();
   if (!viewer) redirect('/sign-in?redirect_url=/dashboard');
 
+  const { billing } = await searchParams;
+  const returned = typeof billing === 'string' ? billing : undefined;
+
   // An account with no client record starts from the automatic cards. When the
   // client record or its workspace cannot be read, nothing is offered.
-  let services = servicesView(viewer.clientLookupFailed ? null : [], []);
+  let serviceRows: PortalClientServiceRow[] | null = viewer.clientLookupFailed
+    ? null
+    : [];
+  let projects: PortalProjectRow[] | null = [];
+  let workspace: ClientWorkspace | null = null;
+  let thread: PortalThread | null = null;
 
   if (viewer.client) {
     const clientId = viewer.client.id;
-    const [workspace, thread, serviceRows] = await Promise.all([
+    [workspace, thread, serviceRows] = await Promise.all([
       loadClientWorkspace(clientId),
       loadClientMessages(clientId),
       loadClientServices(clientId),
     ]);
-    services = servicesView(serviceRows, workspace?.projects ?? null);
-    if (workspace) {
-      const insights = await loadProjectInsights(workspace.projects);
-      // The rows above keep their unread state, so this visit still shows
-      // the studio's new messages as new; the next visit will not.
-      if (thread.messages.some((m) => m.author === 'studio' && !m.read_at)) {
-        await markMessagesRead(clientId, 'studio');
-      }
-      return (
-        <ClientWorkspaceView
-          client={viewer.client}
-          firstName={viewer.firstName}
-          workspace={workspace}
-          insights={insights}
-          services={services}
-          thread={thread}
-          isAdmin={viewer.isAdmin}
-        />
-      );
+    projects = workspace?.projects ?? null;
+  }
+
+  const [paid, insights] = await Promise.all([
+    loadDashboardPlan(viewer, { services: serviceRows, projects }, returned),
+    workspace ? loadProjectInsights(workspace.projects) : {},
+  ]);
+  const services = servicesView(serviceRows, projects, paid);
+  const plan = paid?.plan ?? null;
+
+  if (viewer.client && workspace && thread) {
+    // The rows above keep their unread state, so this visit still shows the
+    // studio's new messages as new; the next visit will not.
+    if (thread.messages.some((m) => m.author === 'studio' && !m.read_at)) {
+      await markMessagesRead(viewer.client.id, 'studio');
     }
+    return (
+      <ClientWorkspaceView
+        client={viewer.client}
+        firstName={viewer.firstName}
+        workspace={workspace}
+        insights={insights}
+        services={services}
+        plan={plan}
+        thread={thread}
+        isAdmin={viewer.isAdmin}
+      />
+    );
   }
 
   const signedInEmail = viewer.verifiedEmails[0] ?? null;
@@ -207,6 +232,9 @@ export default async function DashboardPage() {
               </div>
             </section>
 
+            {plan && (
+              <PlanPanel plan={plan} askHref={`mailto:${siteConfig.email}`} />
+            )}
             <ServicesSection
               {...services}
               askHref={`mailto:${siteConfig.email}`}

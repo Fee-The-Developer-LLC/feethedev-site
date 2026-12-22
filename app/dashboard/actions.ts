@@ -72,7 +72,7 @@ export async function submitChangeRequest(
     };
   }
 
-  // Urgent is part of the premium plan; other plans fall back to high.
+  // Urgent needs "Priority requests" in admin; otherwise it is saved as high.
   const priority: PortalPriority =
     priorityInput === 'urgent' && access.client.tier !== 'premium'
       ? 'high'

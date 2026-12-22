@@ -2,49 +2,13 @@ import 'server-only';
 
 import { depositFor, getCatalogItem, type CatalogItem } from '@/lib/catalog';
 import { siteConfig } from '@/lib/site-config';
+import { stripeRequest as stripe } from '@/lib/stripe-api';
 
 /**
  * On-site Stripe checkout (embedded) for catalog items. Prices are looked up
  * by the lookup keys `npm run pricing:sync` maintains, so the amount charged
  * always comes from Stripe, never from the browser.
  */
-
-const API = 'https://api.stripe.com/v1';
-const STRIPE_API_VERSION = '2026-03-25.dahlia';
-
-type Params = Record<string, string | number | boolean | undefined>;
-
-async function stripe<T>(
-  method: 'GET' | 'POST',
-  path: string,
-  params: Params = {},
-): Promise<T> {
-  const key = process.env.STRIPE_SECRET_KEY;
-  if (!key) throw new Error('stripe_unconfigured');
-  const body = new URLSearchParams();
-  for (const [name, value] of Object.entries(params)) {
-    if (value !== undefined) body.append(name, String(value));
-  }
-  const query = method === 'GET' && body.size ? `?${body}` : '';
-  const response = await fetch(`${API}${path}${query}`, {
-    method,
-    headers: {
-      Authorization: `Bearer ${key}`,
-      // Embedded checkout (`ui_mode: embedded_page`) needs this API version.
-      'Stripe-Version': STRIPE_API_VERSION,
-      ...(method === 'POST'
-        ? { 'Content-Type': 'application/x-www-form-urlencoded' }
-        : {}),
-    },
-    body: method === 'POST' ? body : undefined,
-    cache: 'no-store',
-  });
-  const json = (await response.json()) as T & { error?: { message: string } };
-  if (!response.ok) {
-    throw new Error(`stripe_${response.status}: ${json.error?.message ?? ''}`);
-  }
-  return json;
-}
 
 export const lookupKeyFor = (key: string) =>
   `ftd_service_${key.replaceAll('-', '_')}`;

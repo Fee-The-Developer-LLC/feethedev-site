@@ -12,6 +12,8 @@ import {
   type ServiceCard,
   type Suggestion,
 } from '@/lib/portal/services';
+import type { DashboardPlan } from '@/lib/portal/billing-deps';
+import { ELITE_KEY, type UpkeepView } from '@/lib/portal/plans';
 import { getService, services, serviceCategories } from '@/lib/services';
 
 /** Published facts from the service pages, which only list active items. */
@@ -30,21 +32,46 @@ const factsFor: FactsFor = (key) => {
   );
 };
 
-export type ServicesView = { cards: ServiceCard[]; suggestions: Suggestion[] };
+export type ServicesView = {
+  cards: ServiceCard[];
+  suggestions: Suggestion[];
+  /** The Premium line for a plugin's card, by card id. */
+  upkeep: Record<string, UpkeepView>;
+};
 
 const withImage = <T extends { art: string }>(item: T): T => ({
   ...item,
   art: getAsset(item.art).src,
 });
 
-/** Pass null for anything that could not be read; see lib/portal/services.ts. */
+/**
+ * Pass null for anything that could not be read; see lib/portal/services.ts.
+ * `paid` comes from loadDashboardPlan, and is null while plans are not shown.
+ */
 export function servicesView(
   rows: PortalClientServiceRow[] | null,
   projects: PortalProjectRow[] | null,
+  paid: {
+    plan: Pick<DashboardPlan, 'view' | 'upkeep'>;
+    paidRows: PortalClientServiceRow[];
+  } | null = null,
 ): ServicesView {
+  const all = rows && [...rows, ...(paid?.paidRows ?? [])];
+  // While plans show, Elite is bought from the plan panel, which knows the
+  // account and what it has. With no offer there, it is not suggested either.
+  const eliteOffered = paid?.plan.view?.offers.some(
+    (offer) => offer.plan === 'Elite',
+  );
   return {
-    cards: buildServiceCards(rows, projects, factsFor).map(withImage),
-    suggestions: suggestServices(rows, projects, factsFor).map(withImage),
+    cards: buildServiceCards(all, projects, factsFor).map(withImage),
+    suggestions: suggestServices(all, projects, factsFor)
+      .filter((item) => !paid || item.key !== ELITE_KEY || eliteOffered)
+      .map((item) =>
+        withImage(
+          paid && item.key === ELITE_KEY ? { ...item, href: '#plan' } : item,
+        ),
+      ),
+    upkeep: paid?.plan.upkeep ?? {},
   };
 }
 

@@ -89,6 +89,8 @@ type Bindings = {
   GOOGLE_OAUTH_CLIENT_SECRET?: string;
   GOOGLE_OAUTH_REFRESH_TOKEN?: string;
   DRIVE_INTAKE_FOLDER_ID?: string;
+  STRIPE_WEBHOOK_SECRET?: string;
+  PORTAL_PLANS?: string;
 };
 
 function bindings(): Bindings {
@@ -224,4 +226,28 @@ export function getDriveConfig(): DriveConfig | null {
     refreshToken,
     intakeFolderId: /^[A-Za-z0-9_-]{10,100}$/.test(intake) ? intake : null,
   };
+}
+
+/**
+ * Signing secret of the Stripe webhook, or `null` until the
+ * STRIPE_WEBHOOK_SECRET Worker secret is set. Without it (or without the Stripe
+ * key) nothing about plans shows anywhere, because Stripe could not tell the
+ * site about payments.
+ */
+export function getStripeWebhookSecret(): string | null {
+  const secret = (
+    bindings().STRIPE_WEBHOOK_SECRET ??
+    process.env.STRIPE_WEBHOOK_SECRET ??
+    ''
+  ).trim();
+  return process.env.STRIPE_SECRET_KEY && secret ? secret : null;
+}
+
+/**
+ * Whether clients see plans. Off until PORTAL_PLANS is set to `on`, so existing
+ * payers can be attached in admin before anyone sees a buy button.
+ */
+export function plansVisible(): boolean {
+  const value = bindings().PORTAL_PLANS ?? process.env.PORTAL_PLANS ?? '';
+  return getStripeWebhookSecret() !== null && value.trim() === 'on';
 }

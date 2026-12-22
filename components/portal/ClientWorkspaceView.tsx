@@ -16,6 +16,7 @@ import type {
   PortalRequestStatus,
 } from '@/lib/db/types';
 import { mediaKind } from '@/lib/portal/media';
+import type { DashboardPlan } from '@/lib/portal/billing-deps';
 import type { ClientWorkspace, PortalThread } from '@/lib/portal/server';
 import type { ServicesView } from '@/lib/portal/service-view';
 import {
@@ -35,6 +36,7 @@ import { cn } from '@/lib/utils';
 import { BookingCalendar } from './BookingCalendar';
 import { MediaUploader } from './MediaUploader';
 import { MessagesWorkspace } from './MessagesWorkspace';
+import { PlanPanel } from './PlanPanel';
 import { PortalForm, fieldClass, portalLabelClass } from './PortalForm';
 import {
   AnalyticsIcon,
@@ -259,6 +261,7 @@ export function ClientWorkspaceView({
   workspace,
   insights,
   services,
+  plan,
   thread,
   isAdmin,
 }: {
@@ -267,11 +270,16 @@ export function ClientWorkspaceView({
   workspace: ClientWorkspace;
   insights: Record<string, ProjectInsight>;
   services: ServicesView;
+  /** Null while plans are not shown to clients. */
+  plan: DashboardPlan | null;
   thread: PortalThread;
   isAdmin: boolean;
 }) {
   const { projects, updates, requests, files } = workspace;
-  const premium = client.tier === 'premium';
+  // "Priority requests" in admin. It is not a paid plan.
+  const priority = client.tier === 'premium';
+  // Before plans are shown, the badge stays as it was.
+  const badge = plan ? plan.view?.plan : priority ? 'Premium' : null;
   const projectNames = new Map(projects.map((p) => [p.id, p.name]));
   const openRequests = requests.filter(
     (r) => r.status !== 'done' && r.status !== 'declined',
@@ -556,9 +564,9 @@ export function ClientWorkspaceView({
                   <span aria-hidden="true" className="pulse-dot" />
                   Client workspace connected
                 </span>
-                {premium && (
+                {badge && badge !== 'Free' && (
                   <span className="rounded-md border border-coral/35 bg-coral/10 px-2 py-1 font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-coral">
-                    Premium
+                    {badge}
                   </span>
                 )}
               </div>
@@ -1028,8 +1036,9 @@ export function ClientWorkspaceView({
                       )}
                     </div>
 
-                    {/* Services belong to the client, so the project switcher
-                        does not change them. */}
+                    {/* The plan and services belong to the client, so the project
+                        switcher does not change them. */}
+                    {plan && <PlanPanel plan={plan} />}
                     <ServicesSection {...services} />
 
                     {/* 2. Messages Preview Card (Stitch zip0 compact rhythm + Quick Reply) */}
@@ -1512,8 +1521,8 @@ export function ClientWorkspaceView({
                               </option>
                               <option value="normal">Normal</option>
                               <option value="high">High</option>
-                              {premium && (
-                                <option value="urgent">Urgent (premium)</option>
+                              {priority && (
+                                <option value="urgent">Urgent</option>
                               )}
                             </select>
                           </label>
@@ -1625,7 +1634,7 @@ export function ClientWorkspaceView({
                       aria-labelledby="support-heading"
                       className={cn(
                         panelClass,
-                        premium && 'border-coral/30',
+                        priority && 'border-coral/30',
                         'scroll-mt-20',
                       )}
                     >
@@ -1639,10 +1648,10 @@ export function ClientWorkspaceView({
                         <span
                           className={cn(
                             'font-mono text-[10px] uppercase tracking-[0.08em]',
-                            premium ? 'text-coral' : 'text-emerald',
+                            priority ? 'text-coral' : 'text-emerald',
                           )}
                         >
-                          {premium ? 'Premium support' : 'Direct support'}
+                          {priority ? 'Priority support' : 'Direct support'}
                         </span>
                       </div>
                       <p className="mt-1.5 text-xs leading-5 text-muted">
