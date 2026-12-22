@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 
+import { AdminBilling } from '@/components/portal/AdminBilling';
 import { AdminServices } from '@/components/portal/AdminServices';
 import { MessageThread } from '@/components/portal/MessageThread';
 import {
@@ -11,6 +12,7 @@ import {
 } from '@/components/portal/PortalForm';
 import { PortalUploadForm } from '@/components/portal/PortalUploadForm';
 import type { PortalMessageRow } from '@/lib/db/types';
+import { loadAdminBillingView } from '@/lib/portal/billing-deps';
 import {
   getPortalViewer,
   loadAdminMessages,
@@ -56,10 +58,11 @@ export default async function PortalAdminPage() {
   if (!viewer) redirect('/sign-in?redirect_url=/dashboard/admin');
   if (!viewer.isAdmin) notFound();
 
-  const [overview, thread, services] = await Promise.all([
+  const [overview, thread, services, plans] = await Promise.all([
     loadAdminOverview(),
     loadAdminMessages(),
     loadAdminServices(),
+    loadAdminBillingView(),
   ]);
   if (!overview) {
     return (
@@ -613,6 +616,16 @@ export default async function PortalAdminPage() {
           eyebrowClassName={eyebrow}
         />
 
+        {plans && (
+          <AdminBilling
+            {...plans}
+            clients={clients}
+            services={services ?? []}
+            className={panel}
+            eyebrowClassName={eyebrow}
+          />
+        )}
+
         <section aria-labelledby="client-heading" className={panel}>
           <p className={eyebrow}>Access</p>
           <h2
@@ -653,10 +666,10 @@ export default async function PortalAdminPage() {
               <input name="company" maxLength={200} className={fieldClass} />
             </label>
             <label className={labelClass}>
-              Plan
+              Priority requests
               <select name="tier" defaultValue="premium" className={fieldClass}>
-                <option value="premium">Premium</option>
-                <option value="standard">Standard</option>
+                <option value="premium">On: can mark a request urgent</option>
+                <option value="standard">Off</option>
               </select>
             </label>
           </PortalForm>
@@ -673,7 +686,7 @@ export default async function PortalAdminPage() {
                   </span>
                 </span>
                 <span className="text-xs text-slate-400">
-                  {client.tier} ·{' '}
+                  Priority requests {client.tier === 'premium' ? 'on' : 'off'} ·{' '}
                   {client.clerk_user_id ? 'signed in' : 'not signed in yet'}
                   {client.active ? '' : ' · inactive'}
                 </span>

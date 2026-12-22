@@ -170,6 +170,37 @@ credentials: access is by Worker binding only.
 Data copied from the old Supabase project, if any, must be exported and
 imported separately (see the migration PR notes).
 
+## Monthly plans (Stripe)
+
+Clients can start, see and cancel monthly services on `/dashboard`. Stripe is the
+record; D1 keeps a copy (`0007_portal_billing.sql`). The design and the order for
+going live are in
+`docs/superpowers/specs/2026-12-21-client-plans-payment-design.md`.
+
+Two switches, both off until set:
+
+1. **Studio side** ("Plans and payments" in `/dashboard/admin`): appears once
+   `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` are Worker secrets. It needs
+   migration 0007.
+2. **Client side**: also needs `PORTAL_PLANS` set to `on`. Before that, press
+   **Refresh from Stripe** and attach everyone who already pays. Any other value
+   hides plans again.
+
+The webhook, in the same Stripe account and mode as the secret key:
+
+- Address: `https://feethedeveloper.com/api/stripe/webhook`
+- API version: `2026-03-25.dahlia`, the one in `lib/stripe-api.ts`
+- Events: the `STRIPE_EVENTS` list in `lib/portal/billing.ts`
+
+If `STRIPE_SECRET_KEY` is a restricted key, it needs:
+
+- Write: Customers, Checkout Sessions, Customer portal.
+- Read: Subscriptions, Invoices, Prices, Products, Charges, PaymentIntents,
+  Disputes, and Radar early fraud warnings.
+
+In Stripe's customer portal settings, allow updating the card, seeing invoices
+and cancelling at the end of the period. Leave plan switching and pausing off.
+
 ## Domain cutover
 
 Cut over on 2026-10-14 to Worker version

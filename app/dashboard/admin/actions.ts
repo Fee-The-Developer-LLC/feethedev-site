@@ -122,7 +122,9 @@ export async function createPortalClient(
 
   if (!EMAIL.test(email)) return failed('Enter a valid email address.');
   if (!displayName) return failed('Enter the client name.');
-  if (tier !== 'premium' && tier !== 'standard') return failed('Pick a plan.');
+  if (tier !== 'premium' && tier !== 'standard') {
+    return failed('Pick whether priority requests are on.');
+  }
 
   const now = nowIso();
   try {

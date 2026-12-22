@@ -5,9 +5,11 @@ import Link from 'next/link';
 import { useId, useState } from 'react';
 
 import type { ServicesView } from '@/lib/portal/service-view';
+import type { UpkeepView } from '@/lib/portal/plans';
 import type { ServiceCard, Suggestion } from '@/lib/portal/services';
 import { cn } from '@/lib/utils';
 
+import { BillingButton } from './BillingButton';
 import { ConnectPanel } from './ConnectPanel';
 import { ArrowIcon, ChevronDownIcon, ExternalLinkIcon } from './PortalIcons';
 
@@ -41,11 +43,64 @@ function Illustration({ src, className }: { src: string; className: string }) {
   );
 }
 
-function ServiceArticle({
+/** A plugin's monthly upkeep: start it, or how it stands. */
+function Upkeep({
   card,
+  upkeep: { kind, text },
   askHref,
 }: {
   card: ServiceCard;
+  upkeep: UpkeepView;
+  askHref: string;
+}) {
+  const forName = <span className="sr-only"> ({card.name})</span>;
+  if (kind === 'start') {
+    return (
+      <div className="space-y-2">
+        <BillingButton
+          target={{ kind: 'upkeep', serviceId: card.id }}
+          className={cn(actionClass, 'py-2')}
+        >
+          <span>
+            {text}
+            {forName}
+          </span>
+        </BillingButton>
+        <p className="text-xs leading-5 text-muted">
+          Renews monthly until you cancel.
+        </p>
+      </div>
+    );
+  }
+  if (kind === 'ask') {
+    return (
+      <a href={askHref} className={actionClass}>
+        <span>
+          Ask about Premium
+          {forName}
+        </span>
+      </a>
+    );
+  }
+  return (
+    <p
+      className={cn(
+        'text-sm leading-6',
+        kind === 'covered' ? 'text-emerald' : 'text-slate-300',
+      )}
+    >
+      {text}
+    </p>
+  );
+}
+
+function ServiceArticle({
+  card,
+  upkeep,
+  askHref,
+}: {
+  card: ServiceCard;
+  upkeep: UpkeepView | undefined;
   askHref: string;
 }) {
   const [connectOpen, setConnectOpen] = useState(false);
@@ -111,6 +166,7 @@ function ServiceArticle({
         )}
 
         <div className="mt-auto space-y-4 pt-1">
+          {upkeep && <Upkeep card={card} upkeep={upkeep} askHref={askHref} />}
           {action.kind === 'connect' && (
             <>
               <button
@@ -216,6 +272,7 @@ function SuggestionItem({ item }: { item: Suggestion }) {
 export function ServicesSection({
   cards,
   suggestions,
+  upkeep,
   askHref = '#messages',
 }: ServicesView & {
   /** Where "Ask about this" goes on a page with no messages section. */
@@ -235,7 +292,12 @@ export function ServicesSection({
       </h2>
       <ul className={gridClass}>
         {cards.map((card) => (
-          <ServiceArticle key={card.id} card={card} askHref={askHref} />
+          <ServiceArticle
+            key={card.id}
+            card={card}
+            upkeep={upkeep[card.id]}
+            askHref={askHref}
+          />
         ))}
       </ul>
 

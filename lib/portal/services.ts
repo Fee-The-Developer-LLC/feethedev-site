@@ -105,7 +105,7 @@ export type Suggestion = {
   href: string;
 };
 
-type ProjectSite = Pick<PortalProjectRow, 'site_url' | 'status'>;
+export type ProjectSite = Pick<PortalProjectRow, 'site_url' | 'status'>;
 
 const ART = {
   plugin: 'gears-surrounding-glowing-neural-55c25d43',
@@ -243,6 +243,10 @@ function websites(projects: ProjectSite[]) {
   }
   return [...sites.values()];
 }
+
+/** How many different websites a client's projects link to. */
+export const countWebsites = (projects: ProjectSite[]): number =>
+  websites(projects).length;
 
 function websiteCard(projects: ProjectSite[]): ServiceCard | null {
   const sites = websites(projects);

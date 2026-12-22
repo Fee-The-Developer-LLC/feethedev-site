@@ -194,3 +194,57 @@ export type PortalClientServiceRow = {
   created_at: string;
   updated_at: string;
 };
+
+// Monthly plans (migrations/0007_portal_billing.sql).
+
+export type PortalBillingCustomerRow = {
+  stripe_customer_id: string;
+  client_id: string | null;
+  clerk_user_id: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type PortalSubscriptionItemRow = {
+  stripe_item_id: string;
+  stripe_subscription_id: string;
+  stripe_customer_id: string;
+  /** From the Stripe price or product tag; null when it carries none. */
+  service_key: string | null;
+  /** Picked in admin when `service_key` is null. */
+  studio_service_key: string | null;
+  service_name: string;
+  /** Stripe's subscription status, as is. */
+  status: string;
+  paid_once: number;
+  collection_paused: number;
+  amount_cents: number | null;
+  currency: string;
+  billing_interval: string;
+  interval_count: number;
+  discounted: number;
+  current_period_end: string | null;
+  ends_at: string | null;
+  /** The plugin an upkeep covers. */
+  client_service_id: string | null;
+  /** 1 when the plugin was picked in admin. */
+  studio_linked: number;
+  read_at: number;
+  created_at: string;
+};
+
+export type PortalDirectBillingRow = {
+  id: string;
+  client_id: string;
+  service_key: string;
+  started_at: string;
+  ended_at: string | null;
+};
+
+export type PortalBillingNoticeRow = {
+  id: string;
+  kind: string;
+  stripe_subscription_id: string | null;
+  created_at: string;
+  handled_at: string | null;
+};

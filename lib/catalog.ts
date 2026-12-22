@@ -169,6 +169,11 @@ export function getCatalogItem(slug: string): CatalogItem | undefined {
   return activeItems.find((item) => item.slug === slug);
 }
 
+/** Retired items too: someone may still be paying for one every month. */
+export function getAnyCatalogItem(slug: string): CatalogItem | undefined {
+  return catalog.items.find((item) => item.slug === slug);
+}
+
 type PricedItem = CatalogItem & { price: string };
 const withPrice = (item: CatalogItem): PricedItem => ({
   ...item,

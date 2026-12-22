@@ -35,6 +35,13 @@ export type PortalViewer = {
   client: PortalClientRow | null;
   /** True when `client` is null because the lookup failed, not for lack of one. */
   clientLookupFailed: boolean;
+  /**
+   * Their record when the studio switched it off. It opens nothing but billing,
+   * so they can still see and cancel what they pay for.
+   */
+  switchedOffClientId: string | null;
+  /** True when their emails match more than one record like the one used. */
+  severalClients: boolean;
 };
 
 export type PortalFileView = PortalFileRow & { downloadUrl: string | null };
@@ -55,7 +62,13 @@ export async function getPortalViewer(): Promise<PortalViewer | null> {
   const user = await currentUser();
   if (!user) return null;
 
-  const verifiedEmails = user.emailAddresses
+  // The primary address first: receipts go to it.
+  const verifiedEmails = [...user.emailAddresses]
+    .sort(
+      (a, b) =>
+        Number(b.id === user.primaryEmailAddressId) -
+        Number(a.id === user.primaryEmailAddressId),
+    )
     .filter((address) => address.verification?.status === 'verified')
     .map((address) => address.emailAddress.trim().toLowerCase());
 
@@ -66,27 +79,35 @@ export async function getPortalViewer(): Promise<PortalViewer | null> {
     isAdmin: verifiedEmails.some((email) => adminEmails.has(email)),
     client: null,
     clientLookupFailed: false,
+    switchedOffClientId: null,
+    severalClients: false,
   };
 
   if (verifiedEmails.length === 0) return viewer;
   const db = getDb();
   if (!db) return { ...viewer, clientLookupFailed: true };
 
-  let row: (Omit<PortalClientRow, 'active'> & { active: number }) | null;
+  let rows: (Omit<PortalClientRow, 'active'> & { active: number })[];
   try {
-    row = await db
+    ({ results: rows } = await db
       .prepare(
         `select * from portal_clients
-         where email in (${placeholders(verifiedEmails.length)}) and active = 1
-         limit 1`,
+         where email in (${placeholders(verifiedEmails.length)})
+         order by active desc, email limit 2`,
       )
       .bind(...verifiedEmails)
-      .first();
+      .all());
   } catch (error) {
     console.error('[portal] client lookup failed', error);
     return { ...viewer, clientLookupFailed: true };
   }
+  const [row, second] = rows;
   if (!row) return viewer;
+  viewer.severalClients = second?.active === row.active;
+  if (row.active !== 1) {
+    viewer.switchedOffClientId = row.id;
+    return viewer;
+  }
 
   // Record which Clerk account claimed the record, for the audit trail.
   if (row.clerk_user_id !== user.id) {
