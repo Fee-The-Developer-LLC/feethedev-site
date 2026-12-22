@@ -1,5 +1,7 @@
 const defaultSiteUrl = 'https://feethedeveloper.com';
-// Fee's Google Calendar appointment schedule: free 15-minute consultation.
+// Fee's Google Calendar appointment schedule for new-client consultations.
+// Consultations are paid: payment is taken by the Google booking page itself
+// (Require payment, through the Stripe account linked in Google Calendar).
 const defaultBookingUrl =
   'https://calendar.google.com/calendar/appointments/schedules/AcZssZ3j5xPUcPZITM0HXDa0cEvL41bbj3_5AJCueMaXj3417B2iDtE53m6il3tSNrhHW9NmfSdWv0nN';
 const approvedBookingHosts = new Set([
@@ -66,6 +68,13 @@ function getBookingEmbedUrl(bookingUrl: string): string {
   return embed.toString();
 }
 
+/** Short optional text, such as a price ("$49") or an availability note. */
+function getShortText(value: string | undefined, max: number): string | null {
+  const text = value?.trim().replace(/\s+/g, ' ');
+  if (!text) return null;
+  return text.length > max ? null : text;
+}
+
 function getCommunityUrl(
   value: string | undefined,
   approvedHosts: ReadonlySet<string>,
@@ -108,6 +117,29 @@ export const siteConfig = {
   calendarEmbedUrl: getBookingEmbedUrl(
     getBookingUrl(process.env.NEXT_PUBLIC_BOOKING_URL),
   ),
+  /**
+   * Booking for signed-in clients on the dashboard. Set
+   * NEXT_PUBLIC_CLIENT_BOOKING_URL to a separate (unpaid) appointment schedule
+   * so current clients are not charged the new-client consultation fee.
+   * Falls back to the public booking page.
+   */
+  clientBookingUrl: getBookingUrl(
+    process.env.NEXT_PUBLIC_CLIENT_BOOKING_URL ||
+      process.env.NEXT_PUBLIC_BOOKING_URL,
+  ),
+  clientCalendarEmbedUrl: getBookingEmbedUrl(
+    getBookingUrl(
+      process.env.NEXT_PUBLIC_CLIENT_BOOKING_URL ||
+        process.env.NEXT_PUBLIC_BOOKING_URL,
+    ),
+  ),
+  /**
+   * Price shown next to "Paid consultation", e.g. "$49". Leave unset to show
+   * no amount; the Google booking page shows and charges the real price.
+   */
+  consultationPrice: getShortText(process.env.NEXT_PUBLIC_CONSULT_PRICE, 24),
+  /** Optional note shown on the client dashboard, e.g. limited availability. */
+  studioNotice: getShortText(process.env.NEXT_PUBLIC_STUDIO_NOTICE, 240),
   location: 'Texas, United States',
   services: [
     'Website design and development',

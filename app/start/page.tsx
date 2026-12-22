@@ -66,7 +66,7 @@ export default async function StartPage({
                 {veteranDiscount.percentOff}% off every price. Tick the box and
                 we will email you how to verify; proof is never uploaded here.
               </p>
-              <p>Prefer to talk first? The 15-minute consultation is free.</p>
+              <p>Prefer to talk first? Book a paid consultation.</p>
               <div className="flex flex-wrap items-center gap-4">
                 <BookingModal className="rounded-full border border-greenglow/40 px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-white transition hover:bg-greenglow/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-greenglow" />
                 <a

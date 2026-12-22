@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import Link from 'next/link';
 import { siteConfig } from '@/lib/site-config';
 
 export function BookingModal({
@@ -63,20 +64,24 @@ export function BookingModal({
             <span aria-hidden="true">×</span>
           </button>
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-greenglow">
-            Free consultation
+            Paid consultation
+            {siteConfig.consultationPrice
+              ? ` · ${siteConfig.consultationPrice}`
+              : ''}
           </p>
           <h2
             id={`${dialogId}-title`}
             className="mt-4 max-w-sm pr-8 text-3xl font-semibold text-white"
           >
-            Book your free 15-minute consultation.
+            Book a consultation with Fee.
           </h2>
           <p
             id={`${dialogId}-description`}
             className="mt-3 max-w-md text-sm leading-6 text-slate-300"
           >
             Choose an available time to talk through your website, software,
-            automation, or online presence. There is no cost and no deposit.
+            automation, or online presence. Consultations are paid, and the
+            booking page takes payment when you book.
           </p>
           {open && (
             <div className="mt-6 overflow-hidden rounded-2xl border border-white/10 bg-white">
@@ -102,6 +107,16 @@ export function BookingModal({
           <p className="mt-4 text-xs leading-5 text-slate-500">
             Pick a time above or open the full booking page. Google sends your
             confirmation with a Google Meet link.
+          </p>
+          <p className="mt-3 text-xs leading-5 text-slate-400">
+            Already a client?{' '}
+            <Link
+              href="/dashboard"
+              className="font-semibold text-greenglow underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-greenglow"
+            >
+              Use your client dashboard
+            </Link>{' '}
+            to message the studio, send requests and book client time.
           </p>
         </div>
       </dialog>

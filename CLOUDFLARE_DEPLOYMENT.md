@@ -84,6 +84,9 @@ them into the output, so they must be set here as well as at runtime:
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | variable |
 | `NEXT_PUBLIC_SITE_URL`               | variable |
 | `NEXT_PUBLIC_BOOKING_URL`            | variable |
+| `NEXT_PUBLIC_CLIENT_BOOKING_URL`     | variable |
+| `NEXT_PUBLIC_CONSULT_PRICE`          | variable |
+| `NEXT_PUBLIC_STUDIO_NOTICE`          | variable |
 | `NEXT_PUBLIC_GA_MEASUREMENT_ID`      | variable |
 
 Without the Clerk pair, pages prerendered during the build come out without

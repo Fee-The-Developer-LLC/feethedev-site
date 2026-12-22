@@ -16,7 +16,7 @@ export function BookingCalendar() {
           Book time with Fee The Developer
         </h2>
         <a
-          href={siteConfig.bookingUrl}
+          href={siteConfig.clientBookingUrl}
           target="_blank"
           rel="noopener noreferrer"
           className="text-xs font-semibold text-plasma hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma"
@@ -27,7 +27,7 @@ export function BookingCalendar() {
       </div>
       <div className="overflow-hidden rounded-lg border border-white/10 bg-white">
         <iframe
-          src={siteConfig.calendarEmbedUrl}
+          src={siteConfig.clientCalendarEmbedUrl}
           title="Pick a time with Fee The Developer"
           loading="lazy"
           className="block h-[600px] w-full border-0"

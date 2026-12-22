@@ -114,7 +114,7 @@ export function ProjectIntakeForm({
         <div className="flex flex-wrap gap-3">
           <BookingModal
             className="rounded-full bg-white px-5 py-3 font-semibold text-black transition hover:bg-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-greenglow"
-            label="Book a free consultation"
+            label="Book a consultation"
           />
           <a
             className="rounded-full border border-white/20 px-5 py-3 font-semibold text-white"
