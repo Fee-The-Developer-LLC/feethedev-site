@@ -32,7 +32,9 @@ Recommended flow (the same one already used for Hairline Matters):
 4. Optional `NEXT_PUBLIC_STUDIO_NOTICE` shows a short note at the top of client Messages (for example limited availability). Default off.
 5. WhatsApp front desk: update its prompt on a branch (not published) once the price is set: paid consultation, correct booking link, send current clients to the dashboard. Publish on his yes.
 
-Price is King Fee's call. No consultation price is published today. Reference points from the published catalog (feethedeveloper.com/pricing, retrieved 2026-11-22) and the pricing catalog:
+**Price set by King Fee on 2026-12-22: $49 per new-client consultation.** The site shows $49 by default; the Google booking page must charge the same.
+
+Options he chose from: Reference points from the published catalog (feethedeveloper.com/pricing, retrieved 2026-11-22) and the pricing catalog:
 
 | Option | Basis |
 | --- | --- |

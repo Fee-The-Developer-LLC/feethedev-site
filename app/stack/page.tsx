@@ -158,7 +158,7 @@ export default function StackPage() {
           <OfferButton href="/work" label="See our work" variant="secondary" />
         </div>
         <BookingModal
-          label="Or book a paid consultation"
+          label="Or book a $49 consultation"
           className="mt-5 text-sm font-semibold text-cyan underline underline-offset-4 hover:text-white"
         />
       </Section>

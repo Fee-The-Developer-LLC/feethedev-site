@@ -139,7 +139,7 @@ export default function Home() {
           </div>
           <div className="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
             <BookingModal
-              label="Book a paid consultation"
+              label="Book a $49 consultation"
               className="font-mono text-sm font-semibold text-plasma underline-offset-4 hover:text-white hover:underline"
             />
             <SignedOut>
@@ -345,7 +345,7 @@ export default function Home() {
             <div className="relative">
               <p className="status-chip mx-auto">
                 <span aria-hidden="true" className="pulse-dot" />
-                Paid consultation
+                $49 consultation
               </p>
               <h2 className="mx-auto mt-6 max-w-3xl text-balance text-4xl font-bold text-white sm:text-5xl">
                 Ready to build something that{' '}

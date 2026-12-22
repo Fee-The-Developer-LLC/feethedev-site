@@ -134,10 +134,12 @@ export const siteConfig = {
     ),
   ),
   /**
-   * Price shown next to "Paid consultation", e.g. "$49". Leave unset to show
-   * no amount; the Google booking page shows and charges the real price.
+   * New-client consultation price shown next to "Paid consultation". King Fee
+   * set $49 on 2026-12-22. The Google booking page charges the real amount, so
+   * keep both the same. NEXT_PUBLIC_CONSULT_PRICE overrides the default.
    */
-  consultationPrice: getShortText(process.env.NEXT_PUBLIC_CONSULT_PRICE, 24),
+  consultationPrice:
+    getShortText(process.env.NEXT_PUBLIC_CONSULT_PRICE, 24) ?? '$49',
   /** Optional note shown on the client dashboard, e.g. limited availability. */
   studioNotice: getShortText(process.env.NEXT_PUBLIC_STUDIO_NOTICE, 240),
   location: 'Texas, United States',
