@@ -389,8 +389,8 @@ export default function ServicesPage() {
                   Not sure which service fits your business?
                 </h2>
                 <p className="mt-4 text-base leading-7 text-muted">
-                  Book a $49 consultation and talk with Fee directly about
-                  your site, software, or automation.
+                  Book a $49 consultation and talk with Fee directly about your
+                  site, software, or automation.
                 </p>
               </div>
               <BookingModal
