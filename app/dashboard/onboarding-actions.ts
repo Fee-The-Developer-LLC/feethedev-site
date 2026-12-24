@@ -1,12 +1,19 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { cookies } from 'next/headers';
 
 import { getDb, nowIso } from '@/lib/db';
 import { onboardingServiceNames } from '@/lib/catalog';
-import { notifyStudioOfOnboarding } from '@/lib/portal/notify';
 import {
+  notifyStudioOfLinkRequest,
+  notifyStudioOfOnboarding,
+} from '@/lib/portal/notify';
+import {
+  LINK_REQUEST_COOKIE,
   firstProject,
+  linkRequestPending,
+  parseLinkRequest,
   parseOnboarding,
   welcomeUpdate,
 } from '@/lib/portal/onboarding';
@@ -153,4 +160,70 @@ export async function startOnboarding(form: FormData): Promise<ActionResult> {
 
   revalidatePath('/dashboard');
   return { ok: true, message: 'Your workspace is ready.' };
+}
+
+/**
+ * A current client signed in without a workspace asks the studio to connect
+ * it. No record is created and nothing is charged: the studio checks who it is
+ * and attaches the existing record in admin by this verified email.
+ */
+export async function requestClientLink(form: FormData): Promise<ActionResult> {
+  const viewer = await getPortalViewer();
+  if (!viewer) return { ok: false, message: 'Sign in again to continue.' };
+  if (viewer.client) {
+    return { ok: true, message: 'Your workspace is already connected.' };
+  }
+  if (viewer.switchedOffClientId) {
+    return {
+      ok: false,
+      message: 'Fee The Developer paused this workspace. Your history is kept.',
+    };
+  }
+  const email = viewer.verifiedEmails[0];
+  if (!email) {
+    return { ok: false, message: 'Verify your email address first.' };
+  }
+
+  const jar = await cookies();
+  if (linkRequestPending(jar.get(LINK_REQUEST_COOKIE)?.value, viewer.userId)) {
+    revalidatePath('/dashboard');
+    return {
+      ok: true,
+      message: 'Your request is already with Fee The Developer.',
+    };
+  }
+
+  const read = (field: string) => {
+    const value = form.get(field);
+    return typeof value === 'string' ? value : '';
+  };
+  const parsed = parseLinkRequest(read);
+  if (!parsed.ok) {
+    return { ok: false, message: parsed.message, fields: parsed.fields };
+  }
+
+  const delivered = await notifyStudioOfLinkRequest({
+    userId: viewer.userId,
+    email,
+    ...parsed.value,
+  });
+  if (!delivered) {
+    return {
+      ok: false,
+      message: 'Could not reach Fee The Developer just now. Try again soon.',
+    };
+  }
+
+  jar.set(LINK_REQUEST_COOKIE, viewer.userId, {
+    httpOnly: true,
+    secure: true,
+    sameSite: 'lax',
+    path: '/dashboard',
+    maxAge: 60 * 60 * 24 * 30,
+  });
+  revalidatePath('/dashboard');
+  return {
+    ok: true,
+    message: 'Sent. Fee The Developer will connect your workspace.',
+  };
 }

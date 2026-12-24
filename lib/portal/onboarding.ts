@@ -186,3 +186,65 @@ export function bookingKindFor(
     ? 'client'
     : 'consult';
 }
+
+/**
+ * "I already work with Fee The Developer": a signed-in account with no client
+ * record asks the studio to connect its existing workspace. Nothing is created
+ * and nothing is charged. The studio confirms who it is and attaches the record
+ * in admin by the verified email, so typing another client's name or email
+ * never opens their workspace.
+ */
+export const LINK_REQUEST_COOKIE = 'ftd_link_request';
+
+export const LINK_REQUEST_LIMITS = {
+  name: 200,
+  company: 200,
+  note: 1000,
+} as const;
+
+export type LinkRequestInput = {
+  displayName: string;
+  company: string | null;
+  note: string | null;
+};
+
+export type LinkRequestParse =
+  | { ok: true; value: LinkRequestInput }
+  | { ok: false; fields: (keyof LinkRequestInput)[]; message: string };
+
+export function parseLinkRequest(read: Reader): LinkRequestParse {
+  const displayName = oneLine(read('displayName'));
+  const company = oneLine(read('company')) || null;
+  const note = clean(read('note')) || null;
+
+  const fields: (keyof LinkRequestInput)[] = [];
+  if (!displayName || displayName.length > LINK_REQUEST_LIMITS.name) {
+    fields.push('displayName');
+  }
+  if (company && company.length > LINK_REQUEST_LIMITS.company) {
+    fields.push('company');
+  }
+  if (note && note.length > LINK_REQUEST_LIMITS.note) fields.push('note');
+
+  if (fields.length > 0) {
+    const messages: Record<keyof LinkRequestInput, string> = {
+      displayName: 'Add your name.',
+      company: 'Shorten the business name.',
+      note: `Shorten the note (${LINK_REQUEST_LIMITS.note} characters at most).`,
+    };
+    return { ok: false, fields, message: messages[fields[0]] };
+  }
+  return { ok: true, value: { displayName, company, note } };
+}
+
+/**
+ * The request is remembered per account, so a second account on the same
+ * browser does not inherit it. The cookie only changes what this account sees
+ * (a waiting card in place of the setup form); it grants no access.
+ */
+export function linkRequestPending(
+  cookieValue: string | undefined,
+  userId: string,
+): boolean {
+  return Boolean(cookieValue) && cookieValue === userId;
+}

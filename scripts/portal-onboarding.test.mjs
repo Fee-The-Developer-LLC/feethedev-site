@@ -5,10 +5,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  LINK_REQUEST_LIMITS,
   ONBOARDING_LIMITS,
   bookingKindFor,
   firstProject,
+  linkRequestPending,
   normalizeSiteUrl,
+  parseLinkRequest,
   parseOnboarding,
   welcomeUpdate,
 } from '../lib/portal/onboarding.ts';
@@ -149,4 +152,65 @@ test('booking: consult until a project moves past discovery', () => {
     bookingKindFor([{ status: 'discovery' }, { status: 'build' }]),
     'client',
   );
+});
+
+test('an existing-client request needs only a name', () => {
+  const result = parseLinkRequest(reader({ displayName: '  Que  ' }));
+  assert.deepEqual(result, {
+    ok: true,
+    value: { displayName: 'Que', company: null, note: null },
+  });
+});
+
+test('an existing-client request keeps business and note, trimmed', () => {
+  const result = parseLinkRequest(
+    reader({
+      displayName: 'Que',
+      company: ' Hairline Matters ',
+      note: '  Barber site and bookings  ',
+    }),
+  );
+  assert.equal(result.ok, true);
+  assert.equal(result.value.company, 'Hairline Matters');
+  assert.equal(result.value.note, 'Barber site and bookings');
+});
+
+test('an existing-client request without a name is refused', () => {
+  const result = parseLinkRequest(reader({ company: 'Hairline Matters' }));
+  assert.equal(result.ok, false);
+  assert.deepEqual(result.fields, ['displayName']);
+});
+
+test('an over-long existing-client note is refused', () => {
+  const result = parseLinkRequest(
+    reader({
+      displayName: 'Que',
+      note: 'x'.repeat(LINK_REQUEST_LIMITS.note + 1),
+    }),
+  );
+  assert.equal(result.ok, false);
+  assert.deepEqual(result.fields, ['note']);
+});
+
+test('an existing-client request has no email or service to match on', () => {
+  const result = parseLinkRequest(
+    reader({
+      displayName: 'Que',
+      email: 'someone-else@example.com',
+      service: 'Own Your Bookings',
+    }),
+  );
+  assert.equal(result.ok, true);
+  assert.deepEqual(Object.keys(result.value).sort(), [
+    'company',
+    'displayName',
+    'note',
+  ]);
+});
+
+test('a pending request belongs to the account that sent it', () => {
+  assert.equal(linkRequestPending('user_a', 'user_a'), true);
+  assert.equal(linkRequestPending('user_a', 'user_b'), false);
+  assert.equal(linkRequestPending(undefined, 'user_a'), false);
+  assert.equal(linkRequestPending('', ''), false);
 });

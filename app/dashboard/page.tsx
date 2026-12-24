@@ -2,13 +2,16 @@ import { UserButton } from '@clerk/nextjs';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
+import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
-import { BookingModal } from '@/components/BookingModal';
-import { BookingCalendar } from '@/components/portal/BookingCalendar';
 import {
   ArrowIcon,
   ClientWorkspaceView,
 } from '@/components/portal/ClientWorkspaceView';
+import {
+  ExistingClientPanel,
+  LinkPendingPanel,
+} from '@/components/portal/ExistingClientPanel';
 import { OnboardingPanel } from '@/components/portal/OnboardingPanel';
 import { PlanPanel } from '@/components/portal/PlanPanel';
 import { ServicesSection } from '@/components/portal/ServicesSection';
@@ -23,6 +26,10 @@ import {
   type ClientWorkspace,
   type PortalThread,
 } from '@/lib/portal/server';
+import {
+  LINK_REQUEST_COOKIE,
+  linkRequestPending,
+} from '@/lib/portal/onboarding';
 import { servicesView } from '@/lib/portal/service-view';
 import { loadProjectInsights } from '@/lib/portal/site-insights';
 import { onboardingServiceNames } from '@/lib/catalog';
@@ -103,6 +110,10 @@ export default async function DashboardPage({
   }
 
   const signedInEmail = viewer.verifiedEmails[0] ?? null;
+  const linkPending = linkRequestPending(
+    (await cookies()).get(LINK_REQUEST_COOKIE)?.value,
+    viewer.userId,
+  );
 
   return (
     <div className="flex min-h-screen flex-col bg-void text-silver">
@@ -198,23 +209,29 @@ export default async function DashboardPage({
                   {signedInEmail ? ` Signed in as ${signedInEmail}.` : ''}
                 </p>
               </section>
+            ) : linkPending ? (
+              <LinkPendingPanel email={signedInEmail} />
             ) : (
-              <OnboardingPanel
-                services={onboardingServiceNames}
-                defaultName={viewer.firstName ?? ''}
-                email={signedInEmail}
-              />
+              <>
+                <ExistingClientPanel
+                  defaultName={viewer.firstName ?? ''}
+                  email={signedInEmail}
+                />
+                <OnboardingPanel
+                  services={onboardingServiceNames}
+                  defaultName={viewer.firstName ?? ''}
+                  email={signedInEmail}
+                />
+              </>
             )}
 
             {plan && (
-              <PlanPanel plan={plan} askHref={`mailto:${siteConfig.email}`} />
+              <PlanPanel plan={plan} askHref="#get-started" />
             )}
             <ServicesSection
               {...services}
-              askHref={`mailto:${siteConfig.email}`}
+              askHref="#get-started"
             />
-
-            <BookingCalendar kind="consult" />
 
             <section aria-labelledby="community-heading">
               <div className="mb-4">
@@ -272,39 +289,23 @@ export default async function DashboardPage({
                 Book time
               </p>
               <h2 className="mt-2 font-display text-base font-semibold text-silver">
-                Schedule your next conversation
+                {linkPending
+                  ? 'Booking opens once you are connected'
+                  : 'Booking opens after setup'}
               </h2>
               <p className="mt-2 text-sm leading-6 text-slate-300">
-                Choose an available time through the verified Fee The Developer
-                Google Calendar.
+                {linkPending
+                  ? 'Your client schedule shows on this page as soon as Fee The Developer connects your workspace.'
+                  : 'New clients set up a workspace first, then book the consultation here. Current clients use the "I already work with Fee The Developer" form.'}
               </p>
-              <BookingModal
-                label="Book time"
-                className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-plasma px-4 py-2.5 font-display text-sm font-semibold text-void shadow-[0_0_20px_rgba(0,240,255,0.22)] transition hover:bg-plasma/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma"
-              />
-            </div>
-
-            <div className={panelClass}>
-              <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted">
-                Direct support
-              </p>
-              <h2 className="mt-2 font-display text-base font-semibold text-silver">
-                Talk to a person
-              </h2>
-              <div className="mt-4 space-y-2.5 font-mono text-xs">
+              {!linkPending && (
                 <a
-                  className="block text-silver hover:text-plasma"
-                  href={`mailto:${siteConfig.email}`}
+                  href="#existing-client"
+                  className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-white/15 px-4 py-2.5 font-display text-sm font-semibold text-silver transition hover:border-plasma/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma"
                 >
-                  {siteConfig.email}
+                  I&apos;m already a client
                 </a>
-                <a
-                  className="block text-silver hover:text-plasma"
-                  href={`tel:${siteConfig.phone}`}
-                >
-                  {siteConfig.phoneDisplay}
-                </a>
-              </div>
+              )}
             </div>
           </aside>
         </div>
