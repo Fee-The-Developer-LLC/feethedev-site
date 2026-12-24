@@ -12,15 +12,15 @@
 
 ## 1. How clients reach him today (verified 2026-12-22)
 
-| Channel | State | Source |
-| --- | --- | --- |
-| Client dashboard (/dashboard) | Live: Messages, requests, uploads, Drive link, site analytics, Your services, monthly plans and payment (PRs 57, 58, 61, 69-74 merged) | repo main 6ff037e |
-| Booking | One Google appointment schedule, shown in the site popup and on the dashboard. Site copy says "free 15-minute consultation, no cost, no deposit" on home, services, stack, start, intake form and popup | lib/site-config.ts, components/BookingModal.tsx |
-| WhatsApp Business | Click-to-chat link inside the dashboard | lib/site-config.ts |
-| ElevenLabs "FTD WhatsApp Front Desk" agent | Published. Prompt still sells a free 15-minute consult at book.feethedeveloper.com (old link). 0 calls in 7 days. Uses a stock voice, not the Fee The Developer clone | ElevenLabs |
-| Phone, email | Public on the site | lib/site-config.ts |
-| Upcoming consults | None booked on the ceo@ calendar Dec 22 - Jan 7 | Google Calendar |
-| CI | Every GitHub Actions check fails without starting: org account locked for billing. Cloudflare Workers Builds on main passes | GitHub |
+| Channel                                    | State                                                                                                                                                                                                   | Source                                          |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| Client dashboard (/dashboard)              | Live: Messages, requests, uploads, Drive link, site analytics, Your services, monthly plans and payment (PRs 57, 58, 61, 69-74 merged)                                                                  | repo main 6ff037e                               |
+| Booking                                    | One Google appointment schedule, shown in the site popup and on the dashboard. Site copy says "free 15-minute consultation, no cost, no deposit" on home, services, stack, start, intake form and popup | lib/site-config.ts, components/BookingModal.tsx |
+| WhatsApp Business                          | Click-to-chat link inside the dashboard                                                                                                                                                                 | lib/site-config.ts                              |
+| ElevenLabs "FTD WhatsApp Front Desk" agent | Published. Prompt still sells a free 15-minute consult at book.feethedeveloper.com (old link). 0 calls in 7 days. Uses a stock voice, not the Fee The Developer clone                                   | ElevenLabs                                      |
+| Phone, email                               | Public on the site                                                                                                                                                                                      | lib/site-config.ts                              |
+| Upcoming consults                          | None booked on the ceo@ calendar Dec 22 - Jan 7                                                                                                                                                         | Google Calendar                                 |
+| CI                                         | Every GitHub Actions check fails without starting: org account locked for billing. Cloudflare Workers Builds on main passes                                                                             | GitHub                                          |
 
 ## 2. Paid consultations: the plan
 
@@ -36,25 +36,25 @@ Recommended flow (the same one already used for Hairline Matters):
 
 Options he chose from: Reference points from the published catalog (feethedeveloper.com/pricing, retrieved 2026-11-22) and the pricing catalog:
 
-| Option | Basis |
-| --- | --- |
-| $49 | Same tier as the published Extra Page add-on |
-| $99 | Same tier as the published Get Found on Google setup |
+| Option                               | Basis                                                                           |
+| ------------------------------------ | ------------------------------------------------------------------------------- |
+| $49                                  | Same tier as the published Extra Page add-on                                    |
+| $99                                  | Same tier as the published Get Found on Google setup                            |
 | $61.25 per 30 min / $122.50 per hour | The studio's internal estimating rate (lib/pricing-catalog.json, not published) |
 
 Still open: length (15, 30 or 60 minutes), whether the fee is credited toward a build, and whether the 30% veteran discount applies (Google booking pages take one price; a discount would need a second page or a promo code at Stripe).
 
 ## 3. Brand avatars, voices and messages: what exists (Drive, ElevenLabs, Fish Audio)
 
-| Brand | Avatar | Voice | Message flow | Gap |
-| --- | --- | --- | --- | --- |
-| Fee The Developer | FTD-C00 face-lock pack (Flow, 40-still plan, QA not checked); 4-voice ad cast (Signal, Closer, Fixer, Builder), Nov 6 | ElevenLabs cloned voice "Fee The Developer"; Fish Audio FTD Voice Library (30 voices) + 2 designed voices | WhatsApp front desk agent; dashboard Messages; Nov 6 ad set and captions | Front desk and Nov 6 captions and end cards say "free 15-minute consultation"; front desk does not use his own voice |
-| Hutchrok Solutions Group | HSG storyboards and avatar messaging system v2 (DRAFT, Nov 14) | Not found | Not found | Voice, approved avatar, live message flow |
-| Runner Gang Lifestyle | Fee The Bul character (Flow); RGL 25 men's catalog 100-stills sheet (Dec 17) | Not found | Social led by Runner Muse (Meta, LinkedIn) | Voice; checkout gated, so no price or buy copy |
-| Fee The Producer | Not found | Philly Rapper Voice Set v1 (DRAFT, Dec 22); voice-dialogue folder | Not found | Approval of voice set; music only from his own catalog |
-| Digital Cook Up | Plugin skill folders only | Plugin skill folders only | None | All three |
-| Plays Ranch | None found | None found | None found | All three |
-| Honey Bee Online Solutions | Plugin skill folders only | None found | None | All three |
+| Brand                      | Avatar                                                                                                                | Voice                                                                                                     | Message flow                                                             | Gap                                                                                                                  |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| Fee The Developer          | FTD-C00 face-lock pack (Flow, 40-still plan, QA not checked); 4-voice ad cast (Signal, Closer, Fixer, Builder), Nov 6 | ElevenLabs cloned voice "Fee The Developer"; Fish Audio FTD Voice Library (30 voices) + 2 designed voices | WhatsApp front desk agent; dashboard Messages; Nov 6 ad set and captions | Front desk and Nov 6 captions and end cards say "free 15-minute consultation"; front desk does not use his own voice |
+| Hutchrok Solutions Group   | HSG storyboards and avatar messaging system v2 (DRAFT, Nov 14)                                                        | Not found                                                                                                 | Not found                                                                | Voice, approved avatar, live message flow                                                                            |
+| Runner Gang Lifestyle      | Fee The Bul character (Flow); RGL 25 men's catalog 100-stills sheet (Dec 17)                                          | Not found                                                                                                 | Social led by Runner Muse (Meta, LinkedIn)                               | Voice; checkout gated, so no price or buy copy                                                                       |
+| Fee The Producer           | Not found                                                                                                             | Philly Rapper Voice Set v1 (DRAFT, Dec 22); voice-dialogue folder                                         | Not found                                                                | Approval of voice set; music only from his own catalog                                                               |
+| Digital Cook Up            | Plugin skill folders only                                                                                             | Plugin skill folders only                                                                                 | None                                                                     | All three                                                                                                            |
+| Plays Ranch                | None found                                                                                                            | None found                                                                                                | None found                                                               | All three                                                                                                            |
+| Honey Bee Online Solutions | Plugin skill folders only                                                                                             | None found                                                                                                | None                                                                     | All three                                                                                                            |
 
 Not checked: Flow project contents (they need his signed-in Flow session).
 
