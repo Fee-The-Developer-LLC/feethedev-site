@@ -97,7 +97,8 @@ export function LinkPendingPanel({ email }: { email: string | null }) {
       </h2>
       <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300">
         Your projects, messages and booking appear here once your workspace is
-        connected{email ? ` to ${email}` : ''}. Refresh this page later to check.
+        connected{email ? ` to ${email}` : ''}. Refresh this page later to
+        check.
       </p>
     </section>
   );

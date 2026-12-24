@@ -225,13 +225,8 @@ export default async function DashboardPage({
               </>
             )}
 
-            {plan && (
-              <PlanPanel plan={plan} askHref="#get-started" />
-            )}
-            <ServicesSection
-              {...services}
-              askHref="#get-started"
-            />
+            {plan && <PlanPanel plan={plan} askHref="#get-started" />}
+            <ServicesSection {...services} askHref="#get-started" />
 
             <section aria-labelledby="community-heading">
               <div className="mb-4">

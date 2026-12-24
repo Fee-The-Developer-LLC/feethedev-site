@@ -85,8 +85,8 @@ export function BookingModal({
           >
             Every consultation, request and message with Fee The Developer runs
             through your client dashboard. Create your free account, tell us
-            what you need, and pick a consultation time right there. The
-            booking page takes payment when you book.
+            what you need, and pick a consultation time right there. The booking
+            page takes payment when you book.
           </p>
           <div className="mt-7 flex flex-wrap gap-3">
             <Link
