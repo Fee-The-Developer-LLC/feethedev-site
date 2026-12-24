@@ -1,7 +1,19 @@
 import { siteConfig } from '@/lib/site-config';
 
-/** The Google appointment schedule, open on the dashboard page itself. */
-export function BookingCalendar() {
+/**
+ * The Google appointment schedule, open on the dashboard page itself. New
+ * clients book the paid consultation; working clients book client time.
+ */
+export function BookingCalendar({
+  kind = 'client',
+}: {
+  kind?: 'consult' | 'client';
+}) {
+  const consult = kind === 'consult';
+  const href = consult ? siteConfig.bookingUrl : siteConfig.clientBookingUrl;
+  const src = consult
+    ? siteConfig.calendarEmbedUrl
+    : siteConfig.clientCalendarEmbedUrl;
   return (
     <section
       id="book-time"
@@ -13,10 +25,12 @@ export function BookingCalendar() {
           id="book-time-heading"
           className="font-display text-base font-semibold text-silver"
         >
-          Book time with Fee The Developer
+          {consult
+            ? `Book your${siteConfig.consultationPrice ? ` ${siteConfig.consultationPrice}` : ''} consultation`
+            : 'Book time with Fee The Developer'}
         </h2>
         <a
-          href={siteConfig.clientBookingUrl}
+          href={href}
           target="_blank"
           rel="noopener noreferrer"
           className="text-xs font-semibold text-plasma hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma"
@@ -27,7 +41,7 @@ export function BookingCalendar() {
       </div>
       <div className="overflow-hidden rounded-lg border border-white/10 bg-white">
         <iframe
-          src={siteConfig.clientCalendarEmbedUrl}
+          src={src}
           title="Pick a time with Fee The Developer"
           loading="lazy"
           className="block h-[600px] w-full border-0"

@@ -9,6 +9,7 @@ import {
   ArrowIcon,
   ClientWorkspaceView,
 } from '@/components/portal/ClientWorkspaceView';
+import { OnboardingPanel } from '@/components/portal/OnboardingPanel';
 import { PlanPanel } from '@/components/portal/PlanPanel';
 import { ServicesSection } from '@/components/portal/ServicesSection';
 import type { PortalClientServiceRow, PortalProjectRow } from '@/lib/db/types';
@@ -24,6 +25,7 @@ import {
 } from '@/lib/portal/server';
 import { servicesView } from '@/lib/portal/service-view';
 import { loadProjectInsights } from '@/lib/portal/site-insights';
+import { onboardingServiceNames } from '@/lib/catalog';
 import { siteConfig } from '@/lib/site-config';
 
 export const metadata: Metadata = {
@@ -179,59 +181,30 @@ export default async function DashboardPage({
 
         <div className="mt-6 grid gap-6 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-8">
-            <section className="aether-card rounded-xl border-white/[0.09] bg-card/90 p-6">
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div>
-                  <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-plasma">
-                    Project center
-                  </p>
-                  <h2 className="mt-1.5 font-display text-xl font-semibold text-silver">
-                    No project workspace connected yet
-                  </h2>
-                </div>
-                <span className="rounded border border-white/15 bg-white/[0.05] px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.06em] text-muted">
-                  Ready for setup
-                </span>
-              </div>
-              <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300">
-                Your account is active. Project milestones, files, change
-                requests, and updates appear here once Fee The Developer
-                attaches your project to the email you signed in with.
-              </p>
-              {signedInEmail && (
-                <p className="mt-3 text-sm text-muted">
-                  Signed in as{' '}
-                  <span className="font-mono font-semibold text-silver">
-                    {signedInEmail}
-                  </span>
-                  . If you&apos;re an existing client and don&apos;t see your
-                  project, email{' '}
-                  <a
-                    className="text-plasma hover:underline"
-                    href={`mailto:${siteConfig.email}`}
-                  >
-                    {siteConfig.email}
-                  </a>{' '}
-                  from this address.
+            {viewer.switchedOffClientId || viewer.clientLookupFailed ? (
+              <section className="aether-card rounded-xl border-white/[0.09] bg-card/90 p-6">
+                <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-plasma">
+                  Project center
                 </p>
-              )}
-              <div className="mt-5 grid gap-3 sm:grid-cols-3">
-                {['Project milestones', 'Shared files', 'Change requests'].map(
-                  (item) => (
-                    <div
-                      key={item}
-                      className="rounded-lg border border-white/[0.08] bg-void/80 p-3.5 text-sm text-slate-300"
-                    >
-                      <span
-                        aria-hidden="true"
-                        className="mb-2.5 block h-1 w-8 rounded-full bg-plasma/70"
-                      />
-                      {item}
-                    </div>
-                  ),
-                )}
-              </div>
-            </section>
+                <h2 className="mt-1.5 font-display text-xl font-semibold text-silver">
+                  {viewer.switchedOffClientId
+                    ? 'This workspace is paused'
+                    : 'Your workspace is loading slowly'}
+                </h2>
+                <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300">
+                  {viewer.switchedOffClientId
+                    ? 'Fee The Developer paused this workspace. Your files and history are kept.'
+                    : 'We could not reach your workspace just now. Refresh in a minute.'}
+                  {signedInEmail ? ` Signed in as ${signedInEmail}.` : ''}
+                </p>
+              </section>
+            ) : (
+              <OnboardingPanel
+                services={onboardingServiceNames}
+                defaultName={viewer.firstName ?? ''}
+                email={signedInEmail}
+              />
+            )}
 
             {plan && (
               <PlanPanel plan={plan} askHref={`mailto:${siteConfig.email}`} />
@@ -241,7 +214,7 @@ export default async function DashboardPage({
               askHref={`mailto:${siteConfig.email}`}
             />
 
-            <BookingCalendar />
+            <BookingCalendar kind="consult" />
 
             <section aria-labelledby="community-heading">
               <div className="mb-4">

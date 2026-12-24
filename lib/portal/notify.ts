@@ -213,3 +213,31 @@ export async function notifyStudioOfBilling(input: {
     ].join('\n'),
   );
 }
+
+/**
+ * Google Chat alert for a client who set up their own workspace on the
+ * dashboard. Fails soft: the client record is already saved.
+ */
+export async function notifyStudioOfOnboarding(input: {
+  clientId: string;
+  clientName: string;
+  company: string | null;
+  email: string;
+  service: string;
+  goals: string;
+  veteran: boolean;
+}): Promise<boolean> {
+  const lines = [
+    `${clientLabel(input.clientName, input.company)} set up a client workspace.`,
+    `Email: ${oneLine(input.email, 320)}`,
+    `Asked for: ${oneLine(input.service, 120)}`,
+    input.veteran
+      ? 'Veteran discount requested: email verification steps.'
+      : null,
+    '',
+    input.goals.slice(0, 1500),
+    '',
+    `Review in studio admin: ${siteConfig.siteUrl}/dashboard/admin`,
+  ].filter((line): line is string => line !== null);
+  return postToGoogleChat(lines.join('\n'), `onboarding-${input.clientId}`);
+}
