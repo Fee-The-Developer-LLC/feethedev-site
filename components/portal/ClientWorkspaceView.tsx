@@ -33,6 +33,7 @@ import {
 import { siteConfig } from '@/lib/site-config';
 import { cn } from '@/lib/utils';
 
+import { bookingKindFor } from '@/lib/portal/onboarding';
 import { BookingCalendar } from './BookingCalendar';
 import { MediaUploader } from './MediaUploader';
 import { MessagesWorkspace } from './MessagesWorkspace';
@@ -1453,7 +1454,7 @@ export function ClientWorkspaceView({
                     </section>
 
                     {/* 6. Appointment calendar */}
-                    <BookingCalendar />
+                    <BookingCalendar kind={bookingKindFor(projects)} />
                   </div>
 
                   {/* RIGHT COLUMN (Rail: 4 cols) */}

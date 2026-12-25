@@ -166,6 +166,14 @@ export function MessagesWorkspace({
 
   return (
     <div className="space-y-6">
+      {siteConfig.studioNotice && (
+        <p
+          role="note"
+          className="rounded-lg border border-plasma/30 bg-plasma/10 px-4 py-3 text-sm leading-6 text-silver"
+        >
+          {siteConfig.studioNotice}
+        </p>
+      )}
       {/* Compact Messages Header */}
       <section className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>

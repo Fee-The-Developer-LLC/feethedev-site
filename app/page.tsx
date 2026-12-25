@@ -139,7 +139,7 @@ export default function Home() {
           </div>
           <div className="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
             <BookingModal
-              label="Book a free 15-minute consultation"
+              label="Book a $49 consultation"
               className="font-mono text-sm font-semibold text-plasma underline-offset-4 hover:text-white hover:underline"
             />
             <SignedOut>
@@ -345,7 +345,7 @@ export default function Home() {
             <div className="relative">
               <p className="status-chip mx-auto">
                 <span aria-hidden="true" className="pulse-dot" />
-                Free 15-minute consultation
+                $49 consultation
               </p>
               <h2 className="mx-auto mt-6 max-w-3xl text-balance text-4xl font-bold text-white sm:text-5xl">
                 Ready to build something that{' '}
@@ -353,11 +353,12 @@ export default function Home() {
               </h2>
               <p className="mx-auto mt-5 max-w-2xl text-lg leading-8 text-muted">
                 Talk with Fee directly about your site, software, or automation.
-                No deposit to talk and no pressure.
+                Book a paid consultation, or sign in to your dashboard if you
+                are already a client.
               </p>
               <div className="mt-10 flex flex-wrap justify-center gap-3">
                 <BookingModal
-                  label="Book a free consultation"
+                  label="Book a consultation"
                   className="pill-primary"
                 />
                 <Link

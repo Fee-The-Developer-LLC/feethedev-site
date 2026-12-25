@@ -185,6 +185,12 @@ export const intakeServices = activeItems
   .filter((item) => item.featured)
   .map((item) => ({ slug: item.slug, name: item.name }));
 
+/** What a new client can pick when setting up their dashboard workspace. */
+export const onboardingServiceNames = [
+  ...intakeServices.map((service) => service.name),
+  'Something else',
+];
+
 /** Every active line with its items, in display order. */
 export const pricingLines = catalog.lines.map((line) => ({
   ...line,

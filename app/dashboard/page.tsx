@@ -2,13 +2,17 @@ import { UserButton } from '@clerk/nextjs';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
+import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
-import { BookingModal } from '@/components/BookingModal';
-import { BookingCalendar } from '@/components/portal/BookingCalendar';
 import {
   ArrowIcon,
   ClientWorkspaceView,
 } from '@/components/portal/ClientWorkspaceView';
+import {
+  ExistingClientPanel,
+  LinkPendingPanel,
+} from '@/components/portal/ExistingClientPanel';
+import { OnboardingPanel } from '@/components/portal/OnboardingPanel';
 import { PlanPanel } from '@/components/portal/PlanPanel';
 import { ServicesSection } from '@/components/portal/ServicesSection';
 import type { PortalClientServiceRow, PortalProjectRow } from '@/lib/db/types';
@@ -22,8 +26,13 @@ import {
   type ClientWorkspace,
   type PortalThread,
 } from '@/lib/portal/server';
+import {
+  LINK_REQUEST_COOKIE,
+  linkRequestPending,
+} from '@/lib/portal/onboarding';
 import { servicesView } from '@/lib/portal/service-view';
 import { loadProjectInsights } from '@/lib/portal/site-insights';
+import { onboardingServiceNames } from '@/lib/catalog';
 import { siteConfig } from '@/lib/site-config';
 
 export const metadata: Metadata = {
@@ -101,6 +110,10 @@ export default async function DashboardPage({
   }
 
   const signedInEmail = viewer.verifiedEmails[0] ?? null;
+  const linkPending = linkRequestPending(
+    (await cookies()).get(LINK_REQUEST_COOKIE)?.value,
+    viewer.userId,
+  );
 
   return (
     <div className="flex min-h-screen flex-col bg-void text-silver">
@@ -179,69 +192,41 @@ export default async function DashboardPage({
 
         <div className="mt-6 grid gap-6 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-8">
-            <section className="aether-card rounded-xl border-white/[0.09] bg-card/90 p-6">
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div>
-                  <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-plasma">
-                    Project center
-                  </p>
-                  <h2 className="mt-1.5 font-display text-xl font-semibold text-silver">
-                    No project workspace connected yet
-                  </h2>
-                </div>
-                <span className="rounded border border-white/15 bg-white/[0.05] px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.06em] text-muted">
-                  Ready for setup
-                </span>
-              </div>
-              <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300">
-                Your account is active. Project milestones, files, change
-                requests, and updates appear here once Fee The Developer
-                attaches your project to the email you signed in with.
-              </p>
-              {signedInEmail && (
-                <p className="mt-3 text-sm text-muted">
-                  Signed in as{' '}
-                  <span className="font-mono font-semibold text-silver">
-                    {signedInEmail}
-                  </span>
-                  . If you&apos;re an existing client and don&apos;t see your
-                  project, email{' '}
-                  <a
-                    className="text-plasma hover:underline"
-                    href={`mailto:${siteConfig.email}`}
-                  >
-                    {siteConfig.email}
-                  </a>{' '}
-                  from this address.
+            {viewer.switchedOffClientId || viewer.clientLookupFailed ? (
+              <section className="aether-card rounded-xl border-white/[0.09] bg-card/90 p-6">
+                <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-plasma">
+                  Project center
                 </p>
-              )}
-              <div className="mt-5 grid gap-3 sm:grid-cols-3">
-                {['Project milestones', 'Shared files', 'Change requests'].map(
-                  (item) => (
-                    <div
-                      key={item}
-                      className="rounded-lg border border-white/[0.08] bg-void/80 p-3.5 text-sm text-slate-300"
-                    >
-                      <span
-                        aria-hidden="true"
-                        className="mb-2.5 block h-1 w-8 rounded-full bg-plasma/70"
-                      />
-                      {item}
-                    </div>
-                  ),
-                )}
-              </div>
-            </section>
-
-            {plan && (
-              <PlanPanel plan={plan} askHref={`mailto:${siteConfig.email}`} />
+                <h2 className="mt-1.5 font-display text-xl font-semibold text-silver">
+                  {viewer.switchedOffClientId
+                    ? 'This workspace is paused'
+                    : 'Your workspace is loading slowly'}
+                </h2>
+                <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300">
+                  {viewer.switchedOffClientId
+                    ? 'Fee The Developer paused this workspace. Your files and history are kept.'
+                    : 'We could not reach your workspace just now. Refresh in a minute.'}
+                  {signedInEmail ? ` Signed in as ${signedInEmail}.` : ''}
+                </p>
+              </section>
+            ) : linkPending ? (
+              <LinkPendingPanel email={signedInEmail} />
+            ) : (
+              <>
+                <ExistingClientPanel
+                  defaultName={viewer.firstName ?? ''}
+                  email={signedInEmail}
+                />
+                <OnboardingPanel
+                  services={onboardingServiceNames}
+                  defaultName={viewer.firstName ?? ''}
+                  email={signedInEmail}
+                />
+              </>
             )}
-            <ServicesSection
-              {...services}
-              askHref={`mailto:${siteConfig.email}`}
-            />
 
-            <BookingCalendar />
+            {plan && <PlanPanel plan={plan} askHref="#get-started" />}
+            <ServicesSection {...services} askHref="#get-started" />
 
             <section aria-labelledby="community-heading">
               <div className="mb-4">
@@ -299,39 +284,23 @@ export default async function DashboardPage({
                 Book time
               </p>
               <h2 className="mt-2 font-display text-base font-semibold text-silver">
-                Schedule your next conversation
+                {linkPending
+                  ? 'Booking opens once you are connected'
+                  : 'Booking opens after setup'}
               </h2>
               <p className="mt-2 text-sm leading-6 text-slate-300">
-                Choose an available time through the verified Fee The Developer
-                Google Calendar.
+                {linkPending
+                  ? 'Your client schedule shows on this page as soon as Fee The Developer connects your workspace.'
+                  : 'New clients set up a workspace first, then book the consultation here. Current clients use the "I already work with Fee The Developer" form.'}
               </p>
-              <BookingModal
-                label="Book time"
-                className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-plasma px-4 py-2.5 font-display text-sm font-semibold text-void shadow-[0_0_20px_rgba(0,240,255,0.22)] transition hover:bg-plasma/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma"
-              />
-            </div>
-
-            <div className={panelClass}>
-              <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted">
-                Direct support
-              </p>
-              <h2 className="mt-2 font-display text-base font-semibold text-silver">
-                Talk to a person
-              </h2>
-              <div className="mt-4 space-y-2.5 font-mono text-xs">
+              {!linkPending && (
                 <a
-                  className="block text-silver hover:text-plasma"
-                  href={`mailto:${siteConfig.email}`}
+                  href="#existing-client"
+                  className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-white/15 px-4 py-2.5 font-display text-sm font-semibold text-silver transition hover:border-plasma/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma"
                 >
-                  {siteConfig.email}
+                  I&apos;m already a client
                 </a>
-                <a
-                  className="block text-silver hover:text-plasma"
-                  href={`tel:${siteConfig.phone}`}
-                >
-                  {siteConfig.phoneDisplay}
-                </a>
-              </div>
+              )}
             </div>
           </aside>
         </div>
