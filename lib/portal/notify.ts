@@ -213,3 +213,60 @@ export async function notifyStudioOfBilling(input: {
     ].join('\n'),
   );
 }
+
+/**
+ * Google Chat alert for a client who set up their own workspace on the
+ * dashboard. Fails soft: the client record is already saved.
+ */
+export async function notifyStudioOfOnboarding(input: {
+  clientId: string;
+  clientName: string;
+  company: string | null;
+  email: string;
+  service: string;
+  goals: string;
+  veteran: boolean;
+}): Promise<boolean> {
+  const lines = [
+    `${clientLabel(input.clientName, input.company)} set up a client workspace.`,
+    `Email: ${oneLine(input.email, 320)}`,
+    `Asked for: ${oneLine(input.service, 120)}`,
+    input.veteran
+      ? 'Veteran discount requested: email verification steps.'
+      : null,
+    '',
+    input.goals.slice(0, 1500),
+    '',
+    `Review in studio admin: ${siteConfig.siteUrl}/dashboard/admin`,
+  ].filter((line): line is string => line !== null);
+  return postToGoogleChat(lines.join('\n'), `onboarding-${input.clientId}`);
+}
+
+/**
+ * A signed-in account says it is already a client. The name, business and note
+ * are the person's own words and unverified; only the email is verified by
+ * sign-in. The studio confirms the match before attaching any record.
+ */
+export async function notifyStudioOfLinkRequest(input: {
+  userId: string;
+  email: string;
+  displayName: string;
+  company: string | null;
+  note: string | null;
+}): Promise<boolean> {
+  const who = clientLabel(input.displayName, input.company);
+  const lines = [
+    `${who} says they already work with Fee The Developer and asked to connect their workspace.`,
+    `Verified sign-in email: ${oneLine(input.email, 320)}`,
+    'Name, business and note are their own words and not verified. Confirm who this is before attaching a client record to this email.',
+    input.note ? '' : null,
+    input.note ? input.note.slice(0, 1000) : null,
+    '',
+    `Attach in studio admin: ${siteConfig.siteUrl}/dashboard/admin`,
+  ].filter((line): line is string => line !== null);
+  const text = lines.join('\n');
+  if (await postToGoogleChat(text, `link-${oneLine(input.userId, 80)}`)) {
+    return true;
+  }
+  return emailStudio(who, text);
+}

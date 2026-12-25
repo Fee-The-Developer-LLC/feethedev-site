@@ -46,6 +46,18 @@ export default async function WelcomePage({ params, searchParams }: Props) {
                 <p className="mt-5 text-lg text-slate-300">
                   Send your details and we start. Stripe emails your receipt.
                 </p>
+                <p className="mt-4 text-base text-slate-300">
+                  Everything after this runs through your client dashboard:
+                  requests, files, messages and scheduling.{' '}
+                  <Link
+                    href={`/sign-up?redirect_url=${encodeURIComponent('/dashboard#get-started')}`}
+                    className="font-semibold text-cyan underline underline-offset-4"
+                  >
+                    Create your client account
+                  </Link>{' '}
+                  with the email you paid with
+                  {paid.email ? ` (${paid.email})` : ''}.
+                </p>
               </div>
               <WelcomeIntakeForm
                 serviceName={item.name}

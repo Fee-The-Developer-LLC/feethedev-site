@@ -331,18 +331,13 @@ function SiteContent({ children }: Readonly<{ children: React.ReactNode }>) {
             </nav>
             <div className="space-y-3">
               <p className="label-mono text-steel">Contact</p>
-              <a
-                href={`mailto:${siteConfig.email}`}
-                className="block hover:text-white"
-              >
-                {siteConfig.email}
-              </a>
-              <a
-                href={`tel:${siteConfig.phone}`}
-                className="block hover:text-white"
-              >
-                {siteConfig.phoneDisplay}
-              </a>
+              <Link href="/dashboard" className="block hover:text-white">
+                Client dashboard
+              </Link>
+              <p className="max-w-[16rem] text-xs leading-5 text-steel">
+                Requests, scheduling and messages run through your client
+                dashboard.
+              </p>
             </div>
           </div>
           <div className="border-t border-white/[0.06]">
