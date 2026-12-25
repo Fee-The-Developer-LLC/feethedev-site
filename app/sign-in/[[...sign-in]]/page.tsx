@@ -1,5 +1,6 @@
 import { SignIn } from '@clerk/nextjs';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { AuthShell } from '@/components/AuthShell';
 import { safeReturnPath } from '@/lib/safe-redirect';
@@ -27,11 +28,19 @@ export default async function Page({
       title="Your next build starts here."
       description="One account for your projects, requests, and checkout."
     >
-      <SignIn
-        forceRedirectUrl={destination}
-        signUpForceRedirectUrl={destination}
-        signUpUrl="/sign-up"
-      />
+      <div className="flex flex-col items-center gap-4">
+        <SignIn
+          forceRedirectUrl={destination}
+          signUpForceRedirectUrl={destination}
+          signUpUrl="/sign-up"
+        />
+        <Link
+          href="/access-help"
+          className="text-sm text-slate-300 underline hover:text-white"
+        >
+          Can&apos;t sign in? Get help
+        </Link>
+      </div>
     </AuthShell>
   );
 }

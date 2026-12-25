@@ -208,6 +208,14 @@ export default async function DashboardPage({
                     : 'We could not reach your workspace just now. Refresh in a minute.'}
                   {signedInEmail ? ` Signed in as ${signedInEmail}.` : ''}
                 </p>
+                {viewer.switchedOffClientId && (
+                  <Link
+                    href="/access-help"
+                    className="mt-4 inline-flex text-sm font-semibold text-plasma hover:underline"
+                  >
+                    Ask Fee The Developer about this workspace
+                  </Link>
+                )}
               </section>
             ) : linkPending ? (
               <LinkPendingPanel email={signedInEmail} />

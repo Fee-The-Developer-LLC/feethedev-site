@@ -347,16 +347,6 @@ export function MessagesWorkspace({
                 </p>
               </div>
             </div>
-            <a
-              href={siteConfig.whatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-white/10 bg-void/70 px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.06em] text-emerald transition hover:border-emerald/40 hover:bg-emerald/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma"
-            >
-              <span>WhatsApp</span>
-              <ArrowIcon className="h-3.5 w-3.5" />
-              <span className="sr-only">(opens in a new tab)</span>
-            </a>
           </div>
 
           {thread.ready ? (
@@ -445,14 +435,8 @@ export function MessagesWorkspace({
           ) : (
             <div className="px-6 py-8">
               <p className="text-sm leading-7 text-slate-300">
-                Messaging is being switched on. Until then, email{' '}
-                <a
-                  className="font-semibold text-plasma underline"
-                  href={`mailto:${siteConfig.email}`}
-                >
-                  {siteConfig.email}
-                </a>{' '}
-                or book a call from Overview.
+                Messaging is being switched on. Until then, send a change
+                request or book a call from Overview.
               </p>
             </div>
           )}
