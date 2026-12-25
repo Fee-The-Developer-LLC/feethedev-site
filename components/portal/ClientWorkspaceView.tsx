@@ -1203,24 +1203,22 @@ export function ClientWorkspaceView({
                             </span>
                             <a
                               className="font-mono text-[11px] uppercase tracking-[0.06em] text-emerald hover:underline"
-                              href={siteConfig.whatsappUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
+                              href="#requests"
                             >
-                              Message on WhatsApp →
+                              Send a change request →
                             </a>
                           </div>
                         </>
                       ) : (
                         <p className="text-sm leading-6 text-slate-300">
-                          Messaging is being switched on. Until then, email{' '}
+                          Messaging is being switched on. Until then, send a{' '}
                           <a
                             className="font-semibold text-plasma underline"
-                            href={`mailto:${siteConfig.email}`}
+                            href="#requests"
                           >
-                            {siteConfig.email}
+                            change request
                           </a>{' '}
-                          or book a call.
+                          or book a call from this dashboard.
                         </p>
                       )}
                     </section>
@@ -1658,32 +1656,30 @@ export function ClientWorkspaceView({
                         </span>
                       </div>
                       <p className="mt-1.5 text-xs leading-5 text-muted">
-                        Direct line to Fee The Developer.
+                        Everything with Fee The Developer runs through this
+                        dashboard. Replies come back here.
                       </p>
                       <div className="mt-4 space-y-2.5">
                         <a
                           className="flex items-center gap-2.5 rounded-lg px-1 py-1 font-mono text-xs text-silver transition hover:text-plasma focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma"
-                          href={`mailto:${siteConfig.email}`}
+                          href="#messages"
                         >
-                          <MailIcon className="h-4 w-4 shrink-0 text-plasma" />
-                          <span className="truncate">{siteConfig.email}</span>
+                          <MessagesIcon className="h-4 w-4 shrink-0 text-plasma" />
+                          <span>Send a message</span>
                         </a>
                         <a
                           className="flex items-center gap-2.5 rounded-lg px-1 py-1 font-mono text-xs text-silver transition hover:text-plasma focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma"
-                          href={`tel:${siteConfig.phone}`}
+                          href="#requests"
                         >
-                          <PhoneIcon className="h-4 w-4 shrink-0 text-plasma" />
-                          <span>{siteConfig.phoneDisplay}</span>
+                          <MailIcon className="h-4 w-4 shrink-0 text-plasma" />
+                          <span>Send a change request</span>
                         </a>
                         <a
                           className="flex items-center gap-2.5 rounded-lg px-1 py-1 font-mono text-xs text-emerald transition hover:text-silver focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma"
-                          href={siteConfig.whatsappUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
+                          href="#book-time"
                         >
-                          <MessagesIcon className="h-4 w-4 shrink-0 text-emerald" />
-                          <span>WhatsApp</span>
-                          <span className="sr-only">(opens in a new tab)</span>
+                          <PhoneIcon className="h-4 w-4 shrink-0 text-emerald" />
+                          <span>Book a call</span>
                         </a>
                       </div>
                     </section>

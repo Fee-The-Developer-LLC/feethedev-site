@@ -270,3 +270,30 @@ export async function notifyStudioOfLinkRequest(input: {
   }
   return emailStudio(who, text);
 }
+
+/**
+ * Someone who can't sign in asked for help. Nothing here is verified: the
+ * email is what they typed, so check it against the client record before
+ * replying or changing any account.
+ */
+export async function notifyStudioOfAccessHelp(input: {
+  name: string;
+  email: string;
+  issue: string;
+}): Promise<boolean> {
+  const who = oneLine(input.name, 120);
+  const lines = [
+    `${who} can't sign in to the client dashboard and asked for help.`,
+    `Email they gave (not verified): ${oneLine(input.email, 320)}`,
+    'Check this against the client record before replying or changing any account.',
+    '',
+    input.issue.slice(0, 2000),
+    '',
+    `Client records: ${siteConfig.siteUrl}/dashboard/admin`,
+  ];
+  const text = lines.join('\n');
+  if (await postToGoogleChat(text, `access-${oneLine(input.email, 320)}`)) {
+    return true;
+  }
+  return emailStudio(who, text);
+}
