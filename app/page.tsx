@@ -2,7 +2,6 @@ import { Show } from '@clerk/nextjs';
 import Image from 'next/image';
 import Link from 'next/link';
 import { BookingModal } from '@/components/BookingModal';
-import { GlobeConsole } from '@/components/GlobeConsole';
 import { AuthTrigger } from '@/components/auth/AuthDialog';
 import { OfferButton, offerButtonClass } from '@/components/offer/OfferButton';
 import { getAsset } from '@/lib/asset-library';
@@ -130,12 +129,6 @@ export default function Home() {
           </p>
           <div className="mt-10 flex flex-wrap justify-center gap-3">
             <OfferButton href="/services" label="Explore services" />
-            <Link
-              href="/work"
-              className={offerButtonClass({ variant: 'secondary' })}
-            >
-              See the work <span aria-hidden="true">→</span>
-            </Link>
           </div>
           <div className="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
             <BookingModal
@@ -151,10 +144,6 @@ export default function Home() {
               </AuthTrigger>
             </SignedOut>
           </div>
-        </div>
-
-        <div className="shell relative mt-16">
-          <GlobeConsole />
         </div>
       </section>
 
