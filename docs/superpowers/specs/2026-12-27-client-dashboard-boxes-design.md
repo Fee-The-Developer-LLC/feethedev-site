@@ -1,7 +1,7 @@
 # Boxes that differ per client on the dashboard (part 1: payment meter)
 
-Status: part 1 approved by King Fee on 2026-12-27 ("good"). Built and tested
-locally on `feat/client-dashboard-boxes`; not committed, not live.
+Status: part 1 approved by King Fee on 2026-12-27 ("good"). Built, tested and
+in pull request #80 (`feat/client-dashboard-boxes`); not live.
 
 ## Why
 
