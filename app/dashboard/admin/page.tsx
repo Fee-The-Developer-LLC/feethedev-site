@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 
+import { AdminBalances } from '@/components/portal/AdminBalances';
 import { AdminBilling } from '@/components/portal/AdminBilling';
 import { AdminServices } from '@/components/portal/AdminServices';
 import { MessageThread } from '@/components/portal/MessageThread';
@@ -12,9 +13,11 @@ import {
 } from '@/components/portal/PortalForm';
 import { PortalUploadForm } from '@/components/portal/PortalUploadForm';
 import type { PortalMessageRow } from '@/lib/db/types';
+import { dayIn } from '@/lib/portal/balance';
 import { loadAdminBillingView } from '@/lib/portal/billing-deps';
 import {
   getPortalViewer,
+  loadAdminBalances,
   loadAdminMessages,
   loadAdminOverview,
   loadAdminServices,
@@ -58,11 +61,12 @@ export default async function PortalAdminPage() {
   if (!viewer) redirect('/sign-in?redirect_url=/dashboard/admin');
   if (!viewer.isAdmin) notFound();
 
-  const [overview, thread, services, plans] = await Promise.all([
+  const [overview, thread, services, plans, balances] = await Promise.all([
     loadAdminOverview(),
     loadAdminMessages(),
     loadAdminServices(),
     loadAdminBillingView(),
+    loadAdminBalances(),
   ]);
   if (!overview) {
     return (
@@ -625,6 +629,14 @@ export default async function PortalAdminPage() {
             eyebrowClassName={eyebrow}
           />
         )}
+
+        <AdminBalances
+          clients={clients}
+          data={balances}
+          today={dayIn(new Date())}
+          className={panel}
+          eyebrowClassName={eyebrow}
+        />
 
         <section aria-labelledby="client-heading" className={panel}>
           <p className={eyebrow}>Access</p>

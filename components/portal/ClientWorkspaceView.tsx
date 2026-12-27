@@ -16,6 +16,7 @@ import type {
   PortalRequestStatus,
 } from '@/lib/db/types';
 import { mediaKind } from '@/lib/portal/media';
+import type { BalanceView } from '@/lib/portal/balance';
 import type { DashboardPlan } from '@/lib/portal/billing-deps';
 import type { ClientWorkspace, PortalThread } from '@/lib/portal/server';
 import type { ServicesView } from '@/lib/portal/service-view';
@@ -37,6 +38,7 @@ import { bookingKindFor } from '@/lib/portal/onboarding';
 import { BookingCalendar } from './BookingCalendar';
 import { MediaUploader } from './MediaUploader';
 import { MessagesWorkspace } from './MessagesWorkspace';
+import { PaymentMeter } from './PaymentMeter';
 import { PlanPanel } from './PlanPanel';
 import { PortalForm, fieldClass, portalLabelClass } from './PortalForm';
 import {
@@ -263,6 +265,8 @@ export function ClientWorkspaceView({
   insights,
   services,
   plan,
+  planLabel,
+  balance,
   thread,
   isAdmin,
   initialView = 'overview',
@@ -274,6 +278,10 @@ export function ClientWorkspaceView({
   services: ServicesView;
   /** Null while plans are not shown to clients. */
   plan: DashboardPlan | null;
+  /** A plan name the studio set for this client, such as Lifetime. */
+  planLabel: string | null;
+  /** The payment meter. Null unless the studio turned it on for this client. */
+  balance: BalanceView | null;
   thread: PortalThread;
   isAdmin: boolean;
   initialView?: 'overview' | 'messages';
@@ -281,8 +289,10 @@ export function ClientWorkspaceView({
   const { projects, updates, requests, files } = workspace;
   // "Priority requests" in admin. It is not a paid plan.
   const priority = client.tier === 'premium';
-  // Before plans are shown, the badge stays as it was.
-  const badge = plan ? plan.view?.plan : priority ? 'Premium' : null;
+  // A plan name the studio set wins. Otherwise, before plans are shown, the
+  // badge stays as it was.
+  const badge =
+    planLabel ?? (plan ? plan.view?.plan : priority ? 'Premium' : null);
   const projectNames = new Map(projects.map((p) => [p.id, p.name]));
   const openRequests = requests.filter(
     (r) => r.status !== 'done' && r.status !== 'declined',
@@ -1039,8 +1049,9 @@ export function ClientWorkspaceView({
                       )}
                     </div>
 
-                    {/* The plan and services belong to the client, so the project
-                        switcher does not change them. */}
+                    {/* The balance, plan and services belong to the client, so
+                        the project switcher does not change them. */}
+                    {balance && <PaymentMeter view={balance} />}
                     {plan && <PlanPanel plan={plan} />}
                     <ServicesSection {...services} />
 

@@ -248,3 +248,40 @@ export type PortalBillingNoticeRow = {
   created_at: string;
   handled_at: string | null;
 };
+
+// Boxes that differ per client and the payment meter
+// (migrations/0008_client_boxes.sql).
+
+/** A row means the box is on for that client. */
+export type PortalClientBoxRow = {
+  client_id: string;
+  /** A box id from lib/portal/balance.ts (CLIENT_BOXES). */
+  box: string;
+  created_at: string;
+};
+
+export type PortalClientBalanceRow = {
+  client_id: string;
+  /** The plan name on the client's badge, such as Lifetime. */
+  plan_label: string | null;
+  total_cents: number;
+  minimum_cents: number;
+  /** The first scheduled payment, YYYY-MM-DD. */
+  first_due: string;
+  interval_days: number;
+  created_at: string;
+  updated_at: string;
+};
+
+export type PortalClientPaymentRow = {
+  id: string;
+  submission_id: string;
+  client_id: string;
+  amount_cents: number;
+  /** The day it was paid, YYYY-MM-DD. */
+  paid_on: string;
+  note: string | null;
+  /** Set by "Remove" in admin. The row is kept and no longer counts. */
+  voided_at: string | null;
+  created_at: string;
+};

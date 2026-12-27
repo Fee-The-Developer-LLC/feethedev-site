@@ -5,6 +5,9 @@ import { currentUser } from '@clerk/nextjs/server';
 import { getDb, nowIso, placeholders } from '@/lib/db';
 import type {
   PortalChangeRequestRow,
+  PortalClientBalanceRow,
+  PortalClientBoxRow,
+  PortalClientPaymentRow,
   PortalClientRow,
   PortalClientServiceRow,
   PortalFileRow,
@@ -272,6 +275,103 @@ export async function loadAdminServices(): Promise<
     return results;
   } catch (error) {
     console.error('[portal] admin services load failed', error);
+    return null;
+  }
+}
+
+/** True for the error D1 gives before a migration has been applied. */
+const tableMissing = (error: unknown) =>
+  String(error).includes('no such table');
+
+export type ClientBalance = {
+  balance: PortalClientBalanceRow;
+  payments: PortalClientPaymentRow[];
+  /** Whether the studio turned the payment meter on for this client. */
+  shown: boolean;
+};
+
+/**
+ * One client's balance, its payments and whether the meter is switched on,
+ * scoped by the client id from the Clerk session. Null when the client has no
+ * balance or it could not be read (for example, before migration 0008): the
+ * dashboard then shows no meter instead of a wrong one.
+ */
+export async function loadClientBalance(
+  clientId: string,
+): Promise<ClientBalance | null> {
+  const db = getDb();
+  if (!db) return null;
+
+  try {
+    const balance = await db
+      .prepare('select * from portal_client_balances where client_id = ?')
+      .bind(clientId)
+      .first<PortalClientBalanceRow>();
+    if (!balance) return null;
+
+    const [payments, box] = await Promise.all([
+      db
+        .prepare(
+          `select * from portal_client_payments
+           where client_id = ? order by paid_on desc, created_at desc`,
+        )
+        .bind(clientId)
+        .all<PortalClientPaymentRow>(),
+      db
+        .prepare(
+          `select box from portal_client_boxes
+           where client_id = ? and box = 'payments'`,
+        )
+        .bind(clientId)
+        .first(),
+    ]);
+    return { balance, payments: payments.results, shown: Boolean(box) };
+  } catch (error) {
+    if (!tableMissing(error)) {
+      console.error('[portal] balance load failed', error);
+    }
+    return null;
+  }
+}
+
+export type AdminBalances = {
+  balances: PortalClientBalanceRow[];
+  payments: PortalClientPaymentRow[];
+  boxes: PortalClientBoxRow[];
+};
+
+/**
+ * Every client's balance, payments (removed ones included) and box switches,
+ * for studio admins. Null when they could not be read (before migration 0008).
+ */
+export async function loadAdminBalances(): Promise<AdminBalances | null> {
+  const db = getDb();
+  if (!db) return null;
+
+  try {
+    const [balances, payments, boxes] = await Promise.all([
+      db
+        .prepare(
+          'select * from portal_client_balances order by created_at, client_id',
+        )
+        .all<PortalClientBalanceRow>(),
+      db
+        .prepare(
+          `select * from portal_client_payments
+           order by paid_on desc, created_at desc`,
+        )
+        .all<PortalClientPaymentRow>(),
+      db.prepare('select * from portal_client_boxes').all<PortalClientBoxRow>(),
+    ]);
+    return {
+      balances: balances.results,
+      payments: payments.results,
+      boxes: boxes.results,
+    };
+  } catch (error) {
+    if (!tableMissing(error)) {
+      console.error('[portal] admin balances load failed', error);
+    }
     return null;
   }
 }

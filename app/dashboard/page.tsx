@@ -16,13 +16,16 @@ import { OnboardingPanel } from '@/components/portal/OnboardingPanel';
 import { PlanPanel } from '@/components/portal/PlanPanel';
 import { ServicesSection } from '@/components/portal/ServicesSection';
 import type { PortalClientServiceRow, PortalProjectRow } from '@/lib/db/types';
+import { balanceView, dayIn } from '@/lib/portal/balance';
 import { loadDashboardPlan } from '@/lib/portal/billing-deps';
 import {
   getPortalViewer,
+  loadClientBalance,
   loadClientMessages,
   loadClientServices,
   loadClientWorkspace,
   markMessagesRead,
+  type ClientBalance,
   type ClientWorkspace,
   type PortalThread,
 } from '@/lib/portal/server';
@@ -70,13 +73,16 @@ export default async function DashboardPage({
   let projects: PortalProjectRow[] | null = [];
   let workspace: ClientWorkspace | null = null;
   let thread: PortalThread | null = null;
+  // The balance and plan name King Fee set for this client, if any.
+  let account: ClientBalance | null = null;
 
   if (viewer.client) {
     const clientId = viewer.client.id;
-    [workspace, thread, serviceRows] = await Promise.all([
+    [workspace, thread, serviceRows, account] = await Promise.all([
       loadClientWorkspace(clientId),
       loadClientMessages(clientId),
       loadClientServices(clientId),
+      loadClientBalance(clientId),
     ]);
     projects = workspace?.projects ?? null;
   }
@@ -102,6 +108,12 @@ export default async function DashboardPage({
         insights={insights}
         services={services}
         plan={plan}
+        planLabel={account?.balance.plan_label ?? null}
+        balance={
+          account?.shown
+            ? balanceView(account.balance, account.payments, dayIn(new Date()))
+            : null
+        }
         thread={thread}
         initialView={view === 'messages' ? 'messages' : 'overview'}
         isAdmin={viewer.isAdmin}
