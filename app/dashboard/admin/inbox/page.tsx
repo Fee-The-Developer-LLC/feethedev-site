@@ -2,7 +2,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 
+import { AdminShell } from '@/components/portal/AdminShell';
 import { PortalForm, fieldClass } from '@/components/portal/PortalForm';
+import { getBillingDeps } from '@/lib/portal/billing-deps';
 import {
   INBOX_KINDS,
   INBOX_KIND_LABELS,
@@ -10,6 +12,7 @@ import {
   type InboxItem,
   type InboxKind,
 } from '@/lib/portal/inbox';
+import { adminNav } from '@/lib/portal/nav';
 import { getPortalViewer } from '@/lib/portal/server';
 
 import { syncDriveNow, updateIntakeStatus } from './actions';
@@ -65,20 +68,30 @@ export default async function AdminInboxPage({
     : null;
   const inbox = await loadInbox(kind);
 
+  const nav = adminNav({
+    page: 'inbox',
+    unread: inbox?.counts.message ?? 0,
+    openRequests: inbox?.counts.request ?? 0,
+    plans: getBillingDeps() !== null,
+    files: (inbox?.counts.file ?? 0) > 0,
+  });
+
   if (!inbox) {
     return (
-      <main id="main-content" className="shell min-h-screen py-16">
-        <h1 className="text-3xl font-semibold text-white">Studio inbox</h1>
-        <p className="mt-4 text-slate-300">
-          The client portal database is not reachable. Check the D1 `DB`
-          binding.
-        </p>
-      </main>
+      <AdminShell page="inbox" nav={nav}>
+        <main id="main-content" className="shell flex-1 py-16">
+          <h1 className="text-3xl font-semibold text-white">Studio inbox</h1>
+          <p className="mt-4 text-slate-300">
+            The client portal database is not reachable. Check the D1 `DB`
+            binding.
+          </p>
+        </main>
+      </AdminShell>
     );
   }
 
-  return (
-    <main id="main-content" className="min-h-screen">
+  const content = (
+    <main id="main-content" className="flex-1">
       <section className="border-b border-white/10">
         <div className="shell flex flex-wrap items-end justify-between gap-4 py-10">
           <div>
@@ -93,12 +106,6 @@ export default async function AdminInboxPage({
               record is copied into the client&apos;s own Google Drive folder.
             </p>
           </div>
-          <Link
-            href="/dashboard/admin"
-            className="text-sm font-semibold text-cyan hover:text-white"
-          >
-            Back to studio admin
-          </Link>
         </div>
       </section>
 
@@ -222,5 +229,11 @@ export default async function AdminInboxPage({
         </section>
       </div>
     </main>
+  );
+
+  return (
+    <AdminShell page="inbox" nav={nav}>
+      {content}
+    </AdminShell>
   );
 }

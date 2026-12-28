@@ -20,6 +20,7 @@ import type { PortalClientServiceRow, PortalProjectRow } from '@/lib/db/types';
 import { balanceView, dayIn } from '@/lib/portal/balance';
 import { linksView, tasksView } from '@/lib/portal/connections';
 import { siteEditorView } from '@/lib/portal/site-editor';
+import { setupNav } from '@/lib/portal/nav';
 import { loadDashboardPlan } from '@/lib/portal/billing-deps';
 import {
   getPortalViewer,
@@ -160,6 +161,12 @@ export default async function DashboardPage({
     viewer.userId,
   );
 
+  const sections = setupNav({
+    forms:
+      !viewer.switchedOffClientId && !viewer.clientLookupFailed && !linkPending,
+    plan: plan !== null,
+  });
+
   return (
     <div className="flex min-h-screen flex-col bg-void text-silver">
       <header className="sticky top-0 z-20 border-b border-white/[0.06] bg-card/85 backdrop-blur-md">
@@ -235,6 +242,21 @@ export default async function DashboardPage({
           </div>
         </section>
 
+        <nav aria-label="On this page" className="mt-5">
+          <ul className="flex flex-wrap gap-2">
+            {sections.map((section) => (
+              <li key={section.id}>
+                <a
+                  href={`#${section.id}`}
+                  className="inline-flex min-h-11 items-center rounded-lg border border-white/15 bg-card/85 px-3.5 py-2 text-sm font-medium text-silver transition hover:border-plasma/50 hover:text-plasma focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma"
+                >
+                  {section.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
         <div className="mt-6 grid gap-6 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-8">
             {viewer.switchedOffClientId || viewer.clientLookupFailed ? (
@@ -281,7 +303,11 @@ export default async function DashboardPage({
             {plan && <PlanPanel plan={plan} askHref="#get-started" />}
             <ServicesSection {...services} askHref="#get-started" />
 
-            <section aria-labelledby="community-heading">
+            <section
+              id="community"
+              aria-labelledby="community-heading"
+              className="scroll-mt-20"
+            >
               <div className="mb-4">
                 <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted">
                   Community

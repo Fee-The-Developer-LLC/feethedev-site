@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 
 import { AdminBalances } from '@/components/portal/AdminBalances';
 import { AdminBilling } from '@/components/portal/AdminBilling';
 import { AdminConnections } from '@/components/portal/AdminConnections';
 import { AdminServices } from '@/components/portal/AdminServices';
+import { AdminShell } from '@/components/portal/AdminShell';
 import { AdminSiteEditor } from '@/components/portal/AdminSiteEditor';
 import { AdminSiteTools } from '@/components/portal/AdminSiteTools';
 import { MessageThread } from '@/components/portal/MessageThread';
@@ -19,6 +19,7 @@ import { getSiteEditorToken } from '@/lib/db';
 import type { PortalMessageRow } from '@/lib/db/types';
 import { dayIn } from '@/lib/portal/balance';
 import { loadAdminBillingView } from '@/lib/portal/billing-deps';
+import { adminNav } from '@/lib/portal/nav';
 import { loadAdminSiteTools } from '@/lib/portal/site-sync';
 import {
   getPortalViewer,
@@ -89,14 +90,16 @@ export default async function PortalAdminPage() {
   ]);
   if (!overview) {
     return (
-      <main id="main-content" className="shell min-h-screen py-16">
-        <h1 className="text-3xl font-semibold text-white">Studio admin</h1>
-        <p className="mt-4 text-slate-300">
-          The client portal database is not reachable. Check the D1 `DB` binding
-          in wrangler.jsonc and that the migrations in /migrations have been
-          applied.
-        </p>
-      </main>
+      <AdminShell page="inbox" nav={[]}>
+        <main id="main-content" className="shell flex-1 py-16">
+          <h1 className="text-3xl font-semibold text-white">Studio admin</h1>
+          <p className="mt-4 text-slate-300">
+            The client portal database is not reachable. Check the D1 `DB`
+            binding in wrangler.jsonc and that the migrations in /migrations
+            have been applied.
+          </p>
+        </main>
+      </AdminShell>
     );
   }
 
@@ -149,8 +152,15 @@ export default async function PortalAdminPage() {
     </label>
   );
 
-  return (
-    <main id="main-content" className="min-h-screen bg-[#05070b]">
+  const nav = adminNav({
+    page: 'home',
+    unread: unreadTotal,
+    openRequests: openRequests.length,
+    plans: plans !== null,
+    files: files.length > 0,
+  });
+  const content = (
+    <main id="main-content" className="flex-1">
       <section className="border-b border-white/10">
         <div className="shell flex flex-wrap items-end justify-between gap-4 py-10">
           <div>
@@ -165,20 +175,6 @@ export default async function PortalAdminPage() {
               {openRequests.length} open requests · {unreadTotal} unread
               messages
             </p>
-          </div>
-          <div className="flex items-center gap-5">
-            <Link
-              href="/dashboard/admin/inbox"
-              className="text-sm font-semibold text-white hover:text-cyan"
-            >
-              Inbox and Drive
-            </Link>
-            <Link
-              href="/dashboard"
-              className="text-sm font-semibold text-cyan hover:text-white"
-            >
-              Back to dashboard
-            </Link>
           </div>
         </div>
       </section>
@@ -310,8 +306,9 @@ export default async function PortalAdminPage() {
         </section>
 
         <section
+          id="requests"
           aria-labelledby="queue-heading"
-          className={`${panel} lg:col-span-2`}
+          className={`${panel} scroll-mt-24 lg:col-span-2`}
         >
           <p className={eyebrow}>Queue</p>
           <h2
@@ -437,7 +434,11 @@ export default async function PortalAdminPage() {
           )}
         </section>
 
-        <section aria-labelledby="update-heading" className={panel}>
+        <section
+          id="post-update"
+          aria-labelledby="update-heading"
+          className={`${panel} scroll-mt-24`}
+        >
           <p className={eyebrow}>Keep them posted</p>
           <h2
             id="update-heading"
@@ -493,7 +494,11 @@ export default async function PortalAdminPage() {
           )}
         </section>
 
-        <section aria-labelledby="share-heading" className={panel}>
+        <section
+          id="share-files"
+          aria-labelledby="share-heading"
+          className={`${panel} scroll-mt-24`}
+        >
           <p className={eyebrow}>Deliverables</p>
           <h2
             id="share-heading"
@@ -533,8 +538,9 @@ export default async function PortalAdminPage() {
         </section>
 
         <section
+          id="projects"
           aria-labelledby="projects-heading"
-          className={`${panel} lg:col-span-2`}
+          className={`${panel} scroll-mt-24 lg:col-span-2`}
         >
           <p className={eyebrow}>Projects</p>
           <h2
@@ -679,7 +685,11 @@ export default async function PortalAdminPage() {
           eyebrowClassName={eyebrow}
         />
 
-        <section aria-labelledby="client-heading" className={panel}>
+        <section
+          id="attach-client"
+          aria-labelledby="client-heading"
+          className={`${panel} scroll-mt-24`}
+        >
           <p className={eyebrow}>Access</p>
           <h2
             id="client-heading"
@@ -748,7 +758,11 @@ export default async function PortalAdminPage() {
           </ul>
         </section>
 
-        <section aria-labelledby="new-project-heading" className={panel}>
+        <section
+          id="new-project"
+          aria-labelledby="new-project-heading"
+          className={`${panel} scroll-mt-24`}
+        >
           <p className={eyebrow}>Setup</p>
           <h2
             id="new-project-heading"
@@ -841,10 +855,8 @@ export default async function PortalAdminPage() {
             </PortalForm>
           )}
           {files.length > 0 && (
-            <>
-              <h3 className="mt-8 text-sm font-semibold text-white">
-                Recent files
-              </h3>
+            <div id="recent-files" className="mt-8 scroll-mt-24">
+              <h3 className="text-sm font-semibold text-white">Recent files</h3>
               <ul className="mt-2 divide-y divide-white/10 text-sm">
                 {files.slice(0, 10).map((file) => (
                   <li key={file.id} className="flex justify-between gap-3 py-2">
@@ -868,10 +880,16 @@ export default async function PortalAdminPage() {
                   </li>
                 ))}
               </ul>
-            </>
+            </div>
           )}
         </section>
       </div>
     </main>
+  );
+
+  return (
+    <AdminShell page="home" nav={nav}>
+      {content}
+    </AdminShell>
   );
 }

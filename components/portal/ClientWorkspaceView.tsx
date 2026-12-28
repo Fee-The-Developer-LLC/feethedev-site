@@ -9,7 +9,6 @@ import {
   sendClientMessage,
   submitChangeRequest,
 } from '@/app/dashboard/actions';
-import { BookingModal } from '@/components/BookingModal';
 import type {
   PortalClientRow,
   PortalProjectRow,
@@ -19,6 +18,7 @@ import { mediaKind } from '@/lib/portal/media';
 import type { AssistantContext } from '@/lib/portal/assistant';
 import type { BalanceView } from '@/lib/portal/balance';
 import type { LinksView, TasksView } from '@/lib/portal/connections';
+import { ADMIN_HOME, CLIENT_TABS, clientNav, tabItems } from '@/lib/portal/nav';
 import type { DashboardPlan } from '@/lib/portal/billing-deps';
 import type { ClientWorkspace, PortalThread } from '@/lib/portal/server';
 import type { SiteEditorView } from '@/lib/portal/site-editor';
@@ -34,7 +34,6 @@ import {
   formatBytes,
   type ProjectInsight,
 } from '@/lib/portal/shared';
-import { siteConfig } from '@/lib/site-config';
 import { cn } from '@/lib/utils';
 
 import { bookingKindFor } from '@/lib/portal/onboarding';
@@ -48,7 +47,12 @@ import { PaymentMeter } from './PaymentMeter';
 import { PlanPanel } from './PlanPanel';
 import { PortalForm, fieldClass, portalLabelClass } from './PortalForm';
 import {
-  AnalyticsIcon,
+  PortalExitLink,
+  PortalMobileNav,
+  PortalNavList,
+  type PortalNavSelect,
+} from './PortalNav';
+import {
   ArrowIcon,
   CalendarIcon,
   CheckCircleIcon,
@@ -57,26 +61,18 @@ import {
   EditNoteIcon,
   ExternalLinkIcon,
   FilesIcon,
-  LinkIcon,
   MailIcon,
   MessagesIcon,
-  OverviewIcon,
   PhoneIcon,
-  PlugIcon,
-  ProjectsIcon,
-  RequestsIcon,
-  SearchIcon,
   SendIcon,
   ShieldIcon,
-  SupportIcon,
-  UpdatesIcon,
   UploadCloudIcon,
 } from './PortalIcons';
 import { PortalUploadForm } from './PortalUploadForm';
-import { PortalTabBar, type PortalTabId } from './PortalTabBar';
 import { ServicesSection } from './ServicesSection';
 import { SiteEditorBox } from './SiteEditorBox';
 import { SiteHubPanels } from './SiteHubPanels';
+import { useActiveSection } from './useActiveSection';
 
 export { ArrowIcon };
 
@@ -349,7 +345,6 @@ export function ClientWorkspaceView({
   );
 
   const [view, setView] = useState<'overview' | 'messages'>(initialView);
-  const [activeTab, setActiveTab] = useState<PortalTabId>(initialView);
   const [quickReplyOpen, setQuickReplyOpen] = useState(false);
   const [selectedProjectId, setSelectedProjectId] = useState<string>(
     projects[0]?.id ?? '',
@@ -382,35 +377,65 @@ export function ClientWorkspaceView({
     siteAnswered: siteHealth ? siteHealth.state === 'up' : null,
   };
 
-  const jumpToOverviewSection = (sectionId: string, tab?: PortalTabId) => {
+  const nav = clientNav({
+    hasProject: activeProject !== null,
+    newMessages,
+    openRequests,
+    openTasks: tasks ? openTasks : null,
+    assistant,
+    siteEditor: siteEditor && { draft: siteEditor.draft !== null },
+    links: links !== null,
+    payments: balance !== null,
+    plan: plan !== null,
+    sharedFolder: Boolean(activeProject?.drive_folder_url),
+  });
+  const tabs = tabItems(nav, CLIENT_TABS);
+  const [section, pickSection] = useActiveSection(
+    nav.flatMap((group) => group.items.map((item) => item.id)).slice(1),
+    'overview',
+    view === 'overview',
+  );
+  const activeId = view === 'messages' ? 'messages' : section;
+
+  const jumpToOverviewSection = (sectionId: string) => {
     setView('overview');
-    if (tab) setActiveTab(tab);
+    pickSection(sectionId);
+    // No `behavior`: the stylesheet scrolls smoothly unless the reader asked
+    // for less motion.
     requestAnimationFrame(() => {
-      const target = document.getElementById(sectionId);
-      target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      document.getElementById(sectionId)?.scrollIntoView({ block: 'start' });
     });
   };
 
   const openMessagesView = () => {
     setView('messages');
-    setActiveTab('messages');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0 });
   };
 
-  const handleMobileTab = (id: PortalTabId) => {
-    setActiveTab(id);
+  const selectNav: PortalNavSelect = (id, event) => {
     if (id === 'messages') {
-      if (view === 'messages') return;
+      event.preventDefault();
+      openMessagesView();
     } else if (view === 'messages') {
-      setView('overview');
-      requestAnimationFrame(() => {
-        const targetId = id === 'overview' ? 'overview' : id;
-        document
-          .getElementById(targetId)
-          ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      });
+      event.preventDefault();
+      jumpToOverviewSection(id);
+    } else {
+      pickSection(id);
     }
   };
+
+  const exits = (
+    <>
+      <PortalExitLink href="/" icon={ExternalLinkIcon}>
+        Main site
+      </PortalExitLink>
+      {isAdmin && (
+        <PortalExitLink href={ADMIN_HOME} icon={ShieldIcon} admin>
+          Studio admin
+        </PortalExitLink>
+      )}
+    </>
+  );
 
   return (
     <div className="flex min-h-screen bg-void text-silver">
@@ -419,7 +444,7 @@ export function ClientWorkspaceView({
         aria-label="Portal navigation"
         className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col justify-between border-r border-white/[0.08] bg-card/90 px-4 py-6 backdrop-blur-md lg:flex"
       >
-        <div className="space-y-7 overflow-y-auto">
+        <div className="-mx-2 space-y-6 overflow-y-auto px-2">
           {/* Studio Emblem & Brand */}
           <Link
             href="/"
@@ -444,253 +469,15 @@ export function ClientWorkspaceView({
             </div>
           </Link>
 
-          {/* Primary Navigation */}
-          <nav aria-label="Portal sections" className="space-y-1">
-            <button
-              type="button"
-              aria-current={view === 'overview' ? 'page' : undefined}
-              onClick={() => jumpToOverviewSection('overview', 'overview')}
-              className={cn(
-                'flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma',
-                view === 'overview'
-                  ? 'border border-plasma/25 bg-plasma/10 font-semibold text-plasma'
-                  : 'border border-transparent text-muted hover:bg-white/[0.05] hover:text-silver',
-              )}
-            >
-              <OverviewIcon className="h-[18px] w-[18px] shrink-0" />
-              <span>Overview</span>
-            </button>
-
-            <button
-              type="button"
-              aria-current={view === 'messages' ? 'page' : undefined}
-              onClick={openMessagesView}
-              className={cn(
-                'flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma',
-                view === 'messages'
-                  ? 'border border-plasma/25 bg-plasma/10 font-semibold text-plasma'
-                  : 'border border-transparent text-muted hover:bg-white/[0.05] hover:text-silver',
-              )}
-            >
-              <span className="flex items-center gap-3">
-                <MessagesIcon className="h-[18px] w-[18px] shrink-0" />
-                <span>Messages</span>
-              </span>
-              {newMessages > 0 && (
-                <span className="rounded bg-plasma/15 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-plasma">
-                  {newMessages}
-                </span>
-              )}
-            </button>
-
-            {assistant && (
-              <a
-                href="#assistant"
-                onClick={(event) => {
-                  if (view !== 'overview') {
-                    event.preventDefault();
-                    jumpToOverviewSection('assistant', 'overview');
-                  }
-                }}
-                className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-muted transition-colors hover:bg-white/[0.05] hover:text-silver focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma"
-              >
-                <SearchIcon className="h-[18px] w-[18px] shrink-0" />
-                <span>Assistant</span>
-              </a>
-            )}
-
-            <a
-              href="#projects"
-              onClick={(event) => {
-                if (view !== 'overview') {
-                  event.preventDefault();
-                  jumpToOverviewSection('projects', 'projects');
-                }
-              }}
-              className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-muted transition-colors hover:bg-white/[0.05] hover:text-silver focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma"
-            >
-              <ProjectsIcon className="h-[18px] w-[18px] shrink-0" />
-              <span>Projects</span>
-            </a>
-
-            {tasks && (
-              <a
-                href="#connections"
-                onClick={(event) => {
-                  if (view !== 'overview') {
-                    event.preventDefault();
-                    jumpToOverviewSection('connections', 'overview');
-                  }
-                }}
-                className="flex items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-sm text-muted transition-colors hover:bg-white/[0.05] hover:text-silver focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma"
-              >
-                <span className="flex items-center gap-3">
-                  <PlugIcon className="h-[18px] w-[18px] shrink-0" />
-                  <span>Connections</span>
-                </span>
-                {openTasks > 0 && (
-                  <span className="rounded bg-plasma/15 px-1.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-plasma">
-                    {openTasks}
-                    <span className="sr-only"> to do</span>
-                  </span>
-                )}
-              </a>
-            )}
-
-            {siteEditor && (
-              <a
-                href="#site-editor"
-                onClick={(event) => {
-                  if (view !== 'overview') {
-                    event.preventDefault();
-                    jumpToOverviewSection('site-editor', 'overview');
-                  }
-                }}
-                className="flex items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-sm text-muted transition-colors hover:bg-white/[0.05] hover:text-silver focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma"
-              >
-                <span className="flex items-center gap-3">
-                  <EditNoteIcon className="h-[18px] w-[18px] shrink-0" />
-                  <span>Site editor</span>
-                </span>
-                {siteEditor.draft && (
-                  <span className="rounded bg-plasma/15 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-plasma">
-                    Draft
-                  </span>
-                )}
-              </a>
-            )}
-
-            {links && (
-              <a
-                href="#links"
-                onClick={(event) => {
-                  if (view !== 'overview') {
-                    event.preventDefault();
-                    jumpToOverviewSection('links', 'overview');
-                  }
-                }}
-                className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-muted transition-colors hover:bg-white/[0.05] hover:text-silver focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma"
-              >
-                <LinkIcon className="h-[18px] w-[18px] shrink-0" />
-                <span>Links</span>
-              </a>
-            )}
-
-            <a
-              href="#updates"
-              onClick={(event) => {
-                if (view !== 'overview') {
-                  event.preventDefault();
-                  jumpToOverviewSection('updates', 'overview');
-                }
-              }}
-              className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-muted transition-colors hover:bg-white/[0.05] hover:text-silver focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma"
-            >
-              <UpdatesIcon className="h-[18px] w-[18px] shrink-0" />
-              <span>Updates</span>
-            </a>
-
-            <a
-              href="#requests"
-              onClick={(event) => {
-                if (view !== 'overview') {
-                  event.preventDefault();
-                  jumpToOverviewSection('requests', 'overview');
-                }
-              }}
-              className="flex items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-sm text-muted transition-colors hover:bg-white/[0.05] hover:text-silver focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma"
-            >
-              <span className="flex items-center gap-3">
-                <RequestsIcon className="h-[18px] w-[18px] shrink-0" />
-                <span>Requests</span>
-              </span>
-              {openRequests > 0 && (
-                <span className="font-mono text-[11px] tabular-nums text-steel">
-                  {openRequests}
-                </span>
-              )}
-            </a>
-
-            <a
-              href="#files"
-              onClick={(event) => {
-                if (view !== 'overview') {
-                  event.preventDefault();
-                  jumpToOverviewSection('files', 'files');
-                }
-              }}
-              className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-muted transition-colors hover:bg-white/[0.05] hover:text-silver focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma"
-            >
-              <FilesIcon className="h-[18px] w-[18px] shrink-0" />
-              <span>Files</span>
-            </a>
-
-            {projects.length > 0 && (
-              <a
-                href="#upload-files"
-                onClick={(event) => {
-                  if (view !== 'overview') {
-                    event.preventDefault();
-                    jumpToOverviewSection('upload-files', 'files');
-                  }
-                }}
-                className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-muted transition-colors hover:bg-white/[0.05] hover:text-silver focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma"
-              >
-                <UploadCloudIcon className="h-[18px] w-[18px] shrink-0" />
-                <span>Media</span>
-              </a>
-            )}
-
-            {activeProject && (
-              <a
-                href="#analytics"
-                onClick={(event) => {
-                  if (view !== 'overview') {
-                    event.preventDefault();
-                    jumpToOverviewSection('analytics', 'overview');
-                  }
-                }}
-                className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-muted transition-colors hover:bg-white/[0.05] hover:text-silver focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma"
-              >
-                <AnalyticsIcon className="h-[18px] w-[18px] shrink-0" />
-                <span>Analytics</span>
-              </a>
-            )}
-          </nav>
+          <PortalNavList
+            groups={nav}
+            activeId={activeId}
+            onSelect={selectNav}
+            label="Portal sections"
+          />
         </div>
 
-        {/* Footer Nav */}
-        <div className="space-y-1 border-t border-white/[0.08] pt-4">
-          <a
-            href="#support"
-            onClick={(event) => {
-              if (view !== 'overview') {
-                event.preventDefault();
-                jumpToOverviewSection('support', 'support');
-              }
-            }}
-            className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted transition-colors hover:bg-white/[0.05] hover:text-silver focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma"
-          >
-            <SupportIcon className="h-[18px] w-[18px] shrink-0" />
-            <span>Support</span>
-          </a>
-          <Link
-            href="/"
-            className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted transition-colors hover:bg-white/[0.05] hover:text-silver focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma"
-          >
-            <ExternalLinkIcon className="h-[18px] w-[18px] shrink-0" />
-            <span>Main site</span>
-          </Link>
-          {isAdmin && (
-            <Link
-              href="/dashboard/admin"
-              className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-coral transition-colors hover:bg-coral/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma"
-            >
-              <ShieldIcon className="h-[18px] w-[18px] shrink-0" />
-              <span>Studio admin</span>
-            </Link>
-          )}
-        </div>
+        <div className="mt-4 border-t border-white/[0.08] pt-3">{exits}</div>
       </aside>
 
       {/* Main Console Column */}
@@ -793,12 +580,8 @@ export function ClientWorkspaceView({
                 thread={thread}
                 projectNames={projectNames}
                 newMessages={newMessages}
-                onBackToOverview={() =>
-                  jumpToOverviewSection('overview', 'overview')
-                }
-                onGoToMedia={() =>
-                  jumpToOverviewSection('upload-files', 'files')
-                }
+                onBackToOverview={() => jumpToOverviewSection('overview')}
+                onGoToMedia={() => jumpToOverviewSection('upload-files')}
               />
             ) : (
               <div className="space-y-6">
@@ -907,17 +690,15 @@ export function ClientWorkspaceView({
                         Upload files
                       </span>
                     </a>
-                    <BookingModal
-                      label={
-                        <span className="flex flex-col items-center justify-center gap-2">
-                          <CalendarIcon className="h-5 w-5 text-emerald" />
-                          <span className="text-xs font-medium leading-tight text-silver">
-                            Book time
-                          </span>
-                        </span>
-                      }
-                      className="flex min-h-20 flex-col items-center justify-center rounded-xl border border-white/[0.08] bg-card/85 p-3 text-center transition-colors hover:border-plasma/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma"
-                    />
+                    <a
+                      href="#book-time"
+                      className="flex min-h-20 flex-col items-center justify-center gap-2 rounded-xl border border-white/[0.08] bg-card/85 p-3 text-center transition-colors hover:border-plasma/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma"
+                    >
+                      <CalendarIcon className="h-5 w-5 text-emerald" />
+                      <span className="text-xs font-medium leading-tight text-silver">
+                        Book time
+                      </span>
+                    </a>
                   </section>
                 )}
 
@@ -1791,15 +1572,13 @@ export function ClientWorkspaceView({
                     )}
 
                     {/* 4. Book Time CTA */}
-                    <BookingModal
-                      label={
-                        <>
-                          <CalendarIcon className="h-4 w-4" />
-                          <span>Book time</span>
-                        </>
-                      }
+                    <a
+                      href="#book-time"
                       className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-plasma px-4 py-3 font-display text-sm font-semibold text-void shadow-[0_0_24px_rgba(0,240,255,0.22)] transition hover:bg-plasma/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma focus-visible:ring-offset-2 focus-visible:ring-offset-void"
-                    />
+                    >
+                      <CalendarIcon className="h-4 w-4" />
+                      <span>Book time</span>
+                    </a>
 
                     {/* 5. Talk to a Person Card */}
                     <section
@@ -1868,10 +1647,15 @@ export function ClientWorkspaceView({
         </main>
       </div>
 
-      <PortalTabBar
-        newMessages={newMessages}
-        activeTab={view === 'messages' ? 'messages' : activeTab}
-        onSelectTab={handleMobileTab}
+      <PortalMobileNav
+        groups={nav}
+        tabs={tabs}
+        activeId={activeId}
+        // Every section but the tabs' own is part of Overview.
+        tabId={tabs.some((tab) => tab.id === activeId) ? activeId : 'overview'}
+        onSelect={selectNav}
+        label="Dashboard sections"
+        footer={exits}
       />
     </div>
   );
