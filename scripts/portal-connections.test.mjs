@@ -12,6 +12,7 @@ const {
   CONNECTION_LIMITS,
   LINK_KINDS,
   TASK_TOPICS,
+  WORKSPACE_ADMIN,
   WORKSPACE_TASKS,
   linksView,
   parseLink,
@@ -355,6 +356,13 @@ test('the ready-made Google Workspace tasks pass the same rules as typed ones', 
     assert.equal(workspaceTask(item.key), item);
   }
   assert.equal(workspaceTask('gw-nope'), undefined);
+});
+
+test('the sign-in task names the Google Workspace administrator', () => {
+  assert.match(WORKSPACE_ADMIN, /^[^\s@]+@[^\s@]+\.[^\s@]+$/);
+  const { details } = workspaceTask('gw-sign-in');
+  assert.ok(details.includes(WORKSPACE_ADMIN));
+  assert.match(details, /Never send anyone your password/);
 });
 
 test('kind and topic ids fit the database columns', () => {

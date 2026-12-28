@@ -11,7 +11,8 @@ import './support/site-modules.mjs';
 const { answer, guideById, nextUp, suggestions, taskGuide, ASSISTANT_LIMITS } =
   await import('../lib/portal/assistant.ts');
 const { appGuides } = await import('../lib/portal/ai-app-steps.ts');
-const { WORKSPACE_TASKS } = await import('../lib/portal/connections.ts');
+const { WORKSPACE_ADMIN, WORKSPACE_TASKS } =
+  await import('../lib/portal/connections.ts');
 const { AI_APPS, SITE_EDITOR_LIMITS } =
   await import('../lib/portal/site-editor.ts');
 
@@ -290,4 +291,11 @@ test('a very long question is read quickly', () => {
   answer('google chat not working '.repeat(20_000), full);
   answer('a'.repeat(500_000), full);
   assert.ok(performance.now() - started < 500);
+});
+
+test('Google sign-in and password help name the Workspace administrator', () => {
+  for (const id of ['gw-sign-in', 'gw-password']) {
+    const guide = guideById(id, full);
+    assert.ok(JSON.stringify(guide).includes(WORKSPACE_ADMIN), id);
+  }
 });

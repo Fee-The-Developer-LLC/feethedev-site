@@ -15,7 +15,7 @@
  * Pure: scripts/portal-assistant.test.mjs loads it in Node.
  */
 import { appGuides, step, type Step } from '@/lib/portal/ai-app-steps';
-import type { TaskItem } from '@/lib/portal/connections';
+import { WORKSPACE_ADMIN, type TaskItem } from '@/lib/portal/connections';
 
 export const ASSISTANT_LIMITS = { question: 300, next: 4 } as const;
 
@@ -95,7 +95,7 @@ function workspaceGuides(): Matched[] {
           'Follow what Google shows. The first time, it may ask you to accept its terms or choose a new password.',
         ),
       ],
-      note: `${OWN_ADDRESS} If you do not have the address or its password, send a message.`,
+      note: `${OWN_ADDRESS} If you do not have the address or its password, write to your Google Workspace administrator, ${WORKSPACE_ADMIN}, or send a message.`,
       match: { signin: 3, google: 3, workspace: 4, account: 2, setup: 1 },
     },
     {
@@ -583,7 +583,9 @@ function matchedGuides(context: AssistantContext): Matched[] {
           },
           ' with your business address.',
         ),
-        step('If Google will not let you, send Fee The Developer a message.'),
+        step(
+          `If Google will not let you, write to your Google Workspace administrator, ${WORKSPACE_ADMIN}, or send Fee The Developer a message.`,
+        ),
       ],
       note: 'Never send anyone your password, Fee The Developer included.',
       match: { password: 5, forgot: 3, google: 2, email: 1, workspace: 2 },
