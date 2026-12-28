@@ -3,23 +3,28 @@
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 
+/** Pages with their own full-height shell: a docked sidebar and a top bar. */
+const PORTAL_PAGES = new Set([
+  '/dashboard',
+  '/dashboard/admin',
+  '/dashboard/admin/inbox',
+]);
+
 /**
  * Offer and checkout pages carry their own one-button header, and the client
- * dashboard owns its full-height console shell (docked left sidebar + portal
- * top bar), so the public marketing header steps aside on those routes.
+ * dashboard and studio admin own their shells, so the public marketing header
+ * steps aside on those routes.
  */
 export function HideOnOfferPages({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? '';
   const hideHeader =
-    /^\/(services|checkout)\/[^/]+/.test(pathname) || pathname === '/dashboard';
+    /^\/(services|checkout)\/[^/]+/.test(pathname) ||
+    PORTAL_PAGES.has(pathname);
   return hideHeader ? null : children;
 }
 
-/**
- * The client dashboard renders a dedicated product console shell, so the
- * public marketing footer steps aside on `/dashboard`.
- */
+/** The public marketing footer steps aside on the same portal pages. */
 export function HideOnClientPortal({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? '';
-  return pathname === '/dashboard' ? null : children;
+  return PORTAL_PAGES.has(pathname) ? null : children;
 }

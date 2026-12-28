@@ -414,7 +414,11 @@ export function SiteHubPanels({
 
       {/* 4. Optional Shared Folder Panel */}
       {drive && (
-        <section aria-labelledby={`drive-${project.id}`} className={panelClass}>
+        <section
+          id="shared-folder"
+          aria-labelledby={`drive-${project.id}`}
+          className={cn(panelClass, 'scroll-mt-20')}
+        >
           <div className="flex items-center justify-between gap-2">
             <h2
               id={`drive-${project.id}`}
