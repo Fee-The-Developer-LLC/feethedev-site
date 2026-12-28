@@ -36,8 +36,8 @@ const topicLabel = (topic: string) =>
   TASK_TOPICS.find((item) => item.id === topic)?.label ?? 'Other';
 
 /**
- * Admin: the Links box and the Connections box for one client, the links in
- * the first and the tasks in the second. Both boxes are off until switched on.
+ * Admin: the Links, Connections and Assistant boxes for one client, the links
+ * in the first and the tasks in the second. Each is off until switched on.
  */
 export function AdminConnections({
   clients,
@@ -64,12 +64,14 @@ export function AdminConnections({
         Client links and connections
       </h2>
       <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-400">
-        Two more boxes for one client&apos;s dashboard, each off until you turn
-        it on. Links shows their website and their social media and business
-        profiles. Connections shows their connectors with the steps for Claude,
-        ChatGPT, Gemini, Grok and Muse, and the tasks you assign here. The
-        client marks a task done on their dashboard; the studio Chat space is
-        told, and it shows here.
+        Three more boxes for one client&apos;s dashboard, each off until you
+        turn it on. Links shows their website and their social media and
+        business profiles. Connections shows their connectors with the steps for
+        Claude, ChatGPT, Gemini, Grok and Muse, and the tasks you assign here.
+        The client marks a task done on their dashboard; the studio Chat space
+        is told, and it shows here. Assistant shows what to do next and answers
+        questions from the guides; one it has no guide for can be sent to you as
+        a message.
       </p>
 
       {!data ? (
@@ -88,6 +90,7 @@ export function AdminConnections({
               );
             const linksOn = boxOn('links');
             const connectionsOn = boxOn('connections');
+            const assistantOn = boxOn('assistant');
             const links = data.links.filter(
               (row) => row.client_id === client.id,
             );
@@ -110,7 +113,8 @@ export function AdminConnections({
                   <span className="mt-1 block text-xs tabular-nums text-slate-400">
                     Links box {linksOn ? 'showing' : 'hidden'} · {links.length}{' '}
                     {links.length === 1 ? 'link' : 'links'} · Connections box{' '}
-                    {connectionsOn ? 'showing' : 'hidden'} · {tasksDone} of{' '}
+                    {connectionsOn ? 'showing' : 'hidden'} · Assistant{' '}
+                    {assistantOn ? 'showing' : 'hidden'} · {tasksDone} of{' '}
                     {tasks.length} {tasks.length === 1 ? 'task' : 'tasks'} done
                   </span>
                 </summary>
@@ -158,6 +162,20 @@ export function AdminConnections({
                             <span className={hintClass}>
                               Their connectors with each AI app&apos;s steps,
                               and the tasks on the right.
+                            </span>
+                          </span>
+                        </label>
+                        <label className="flex items-start gap-3 text-sm font-medium text-slate-200">
+                          <input
+                            name="assistant"
+                            type="checkbox"
+                            defaultChecked={assistantOn}
+                            className={checkClass}
+                          />
+                          <span>
+                            Show the Assistant
+                            <span className={hintClass}>
+                              What to do next, and a box to ask for steps.
                             </span>
                           </span>
                         </label>

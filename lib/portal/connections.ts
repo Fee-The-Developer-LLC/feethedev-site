@@ -325,6 +325,8 @@ export function linksView(
 export type TaskItem = {
   id: string;
   topic: TaskTopicId;
+  /** The ready-made task it came from, which has its own steps. */
+  preset: string | null;
   title: string;
   details: string | null;
   link: string | null;
@@ -350,6 +352,7 @@ export function tasksView(rows: PortalClientTaskRow[]): TasksView {
     .map((row) => ({
       id: row.id,
       topic: TASK_TOPICS.find((topic) => topic.id === row.topic)?.id ?? 'other',
+      preset: row.preset,
       title: row.title,
       details: row.details,
       link: row.link_url,

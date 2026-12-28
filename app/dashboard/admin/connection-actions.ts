@@ -15,7 +15,7 @@ import type { ActionResult } from '@/lib/portal/shared';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type Db = NonNullable<ReturnType<typeof getDb>>;
-type Box = 'links' | 'connections';
+type Box = 'links' | 'connections' | 'assistant';
 
 const denied: ActionResult = { ok: false, message: 'Studio access required.' };
 const failed = (message: string): ActionResult => ({ ok: false, message });
@@ -61,7 +61,11 @@ async function clientName(db: Db, clientId: string): Promise<string | null> {
 }
 
 /** A reminder when something was saved to a box the client cannot see yet. */
-async function boxNote(db: Db, clientId: string, box: Box): Promise<string> {
+async function boxNote(
+  db: Db,
+  clientId: string,
+  box: 'links' | 'connections',
+): Promise<string> {
   const on = await db
     .prepare(
       'select box from portal_client_boxes where client_id = ? and box = ?',
@@ -102,7 +106,7 @@ async function presetsOnList(db: Db, clientId: string): Promise<Set<string>> {
   return new Set(results.map((row) => row.preset));
 }
 
-/** Turns the Links box and the Connections box on or off for one client. */
+/** Turns the Links, Connections and Assistant boxes on or off for one client. */
 export async function saveClientBoxes(form: FormData): Promise<ActionResult> {
   const db = await requireAdmin();
   if (!db) return denied;
@@ -112,6 +116,7 @@ export async function saveClientBoxes(form: FormData): Promise<ActionResult> {
   const want: Record<Box, boolean> = {
     links: form.get('links') === 'on',
     connections: form.get('connections') === 'on',
+    assistant: form.get('assistant') === 'on',
   };
 
   const now = nowIso();
@@ -132,9 +137,9 @@ export async function saveClientBoxes(form: FormData): Promise<ActionResult> {
               'delete from portal_client_boxes where client_id = ? and box = ?',
             )
             .bind(clientId, box);
-    await db.batch([set('links'), set('connections')]);
+    await db.batch([set('links'), set('connections'), set('assistant')]);
     return done(
-      `Saved for ${name}. Links box ${want.links ? 'showing' : 'hidden'}, Connections box ${want.connections ? 'showing' : 'hidden'}.`,
+      `Saved for ${name}. Links box ${want.links ? 'showing' : 'hidden'}, Connections box ${want.connections ? 'showing' : 'hidden'}, Assistant ${want.assistant ? 'showing' : 'hidden'}.`,
     );
   } catch (error) {
     return couldNot('save the boxes', error);

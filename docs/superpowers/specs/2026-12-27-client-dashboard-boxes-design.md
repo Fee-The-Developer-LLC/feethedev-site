@@ -5,11 +5,14 @@ Status, 2026-12-27:
 - Part 1 (payment meter) is live: pull request #80 merged and deployed,
   migration 0008 applied.
 - Links, connections and assigned tasks (the first build of parts 2 to 5) were
-  asked for by King Fee on 2026-12-27. Built, tested and in pull request #81
-  (`feat/client-links-connections`); not live, migration 0009 not applied.
+  asked for by King Fee on 2026-12-27. Live since that day: pull request #81
+  merged and deployed, migration 0009 applied.
 - The site editor (the first build of part 6) was asked for by King Fee on
-  2026-12-27. Built, tested, reviewed and in the same pull request; not live,
-  migration 0010 not applied and no GitHub credential set.
+  2026-12-27. Its code is live from the same pull request, migration 0010
+  applied. No GitHub credential is set, so no client can use it yet.
+- The assistant (the first build of part 7) was asked for by King Fee on
+  2026-12-27. Built and tested on a local branch; not live. It needs no
+  migration.
 
 ## Why
 
@@ -34,8 +37,10 @@ monthly plans, and nothing records a payment made outside Stripe.
   design colors and site pictures there, and each change goes through a pull
   request, a merge and a deploy. Backend work, a major rebuild or a new secret
   goes to King Fee. ChatGPT and Muse are the AI apps she uses most, so their
-  steps come first. Whether her changes wait for his approval is not settled:
-  see "Open" in the site editor section.
+  steps come first. She publishes on her own, without waiting for him ("she
+  publishes on her own, switch that on").
+- 2026-12-27: the assistant gives instructions for each task, with a box where
+  she can ask anything and get instructions or a guide.
 
 ## The parts
 
@@ -50,13 +55,13 @@ further down, and the first build of part 6 follows it as "Site editor".
 | 3. Social media business profiles                                                                           | Built (Links box).                                                                                              |
 | 4. Connector for Claude, ChatGPT, Muse, Grok and Gemini                                                     | Built (Connections box). Muse steps added 2026-12-27 from three guides that agree; not tried in the Muse app.   |
 | 5. Google Workspace portal (sync, notices, scheduling, drives, courses, to-dos)                             | Only tasks that send the client to each Google app are built. Nothing syncs with Google yet.                    |
-| 6. Site editor tied to her repository (change, pull request, publish)                                       | Colors and pictures built (Site editor box), not live. It needs migration 0010 and a GitHub credential.         |
-| 7. Assistant in the dashboard (finding things, updates, to-dos, recommendations from site health and tasks) | Asked for on 2026-12-27. Comes after parts 2 and 5. Not yet designed.                                           |
+| 6. Site editor tied to her repository (change, pull request, publish)                                       | Colors and pictures built (Site editor box). It needs a GitHub credential.                                      |
+| 7. Assistant in the dashboard (finding things, updates, to-dos, recommendations from site health and tasks) | First build done (Assistant box), not live.                                                                     |
 
 ### Part 4: what each app's own help page says (read 2026-12-27)
 
 These pages change, so read them again before changing a step. The steps
-clients see are in `components/portal/ConnectPanel.tsx`, with each source and
+clients see are in `lib/portal/ai-app-steps.ts`, with each source and
 the date it was read. Two gaps: ChatGPT's help page does not name the
 authentication choices (that wording comes from OpenAI's developer guide, read
 2026-12-21), and Meta's page could not be read by a tool on 2026-12-27. The
@@ -624,8 +629,7 @@ says what is missing.
 
 ### Open
 
-- **Who publishes.** King Fee to say whether this client publishes on her own or
-  each draft waits for him.
+- **Who publishes.** Settled on 2026-12-27: this client publishes on her own.
 - **Deploy.** Publishing merges into the site's branch. Whether that puts the
   change on the live site depends on that site's own deploy setup. Where a
   merge does not deploy, "The site deploys by itself" stays off, the studio is
@@ -698,3 +702,49 @@ says what is missing.
    AI apps, choose who publishes, then turn the box on.
 6. Make one real change end to end as the first test against GitHub itself: a
    draft, then a publish, then a look at the site's branch.
+
+## Assistant (first build of part 7)
+
+### What the client sees
+
+- An Assistant box first on the overview, with a side-menu link. It has a field
+  to ask anything, a few questions to start from, and "Next for you": a site
+  that did not answer, new messages, a draft to finish, then open tasks. Each
+  has "Show me how".
+- An answer is a title, numbered steps, and a link to that part of the
+  dashboard. Up to two other guides are offered under "Or did you mean".
+- A question with no guide says so and can be sent to Fee The Developer as a
+  message, with the question filled in. Every answer offers this too. Prices,
+  refunds, cancelling and agreements always go to a person.
+- Each task in Connections has "How to do this". This shows for every client
+  with the Connections box, with or without the assistant.
+
+### Rules
+
+- It is not an AI model. It matches words to written guides in
+  `lib/portal/assistant.ts`, so it cannot make up a step, costs nothing to run
+  and sends the question nowhere unless the client sends it.
+- Guides only cover what that client's dashboard has.
+- A task the studio typed shows the studio's own words, never a guessed guide.
+- The Google steps come from Google's help pages, listed in that file. Google's
+  pages did not give steps for a first sign-in to a new business account, so
+  that step says to follow what Google shows.
+- The box is per client and off until switched on in admin, under "Client links
+  and connections".
+
+### Open (King Fee's decision)
+
+Whether an AI model should answer what the guides do not cover. It needs a
+provider, a key, a spending limit, and a decision on sending clients' questions
+to that provider.
+
+### Not in this build
+
+Site speed or search advice, notices, and anything done on the client's behalf:
+it explains, the client does.
+
+### How it is checked
+
+`npm run portal:test` (`scripts/portal-assistant.test.mjs`) and a browser check
+of the two boxes at desktop and 360 px. Not checked: the signed-in page in
+production, and each Google and AI app step in the app itself.

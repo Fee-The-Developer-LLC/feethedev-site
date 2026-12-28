@@ -19,6 +19,8 @@ export const CLIENT_BOXES = [
   { id: 'connections', label: 'Connections' },
   // The rules for this one are in lib/portal/site-editor.ts.
   { id: 'site-editor', label: 'Site editor' },
+  // The rules for this one are in lib/portal/assistant.ts.
+  { id: 'assistant', label: 'Assistant' },
 ] as const;
 export type ClientBoxId = (typeof CLIENT_BOXES)[number]['id'];
 
