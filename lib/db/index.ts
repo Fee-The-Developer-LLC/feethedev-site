@@ -108,6 +108,20 @@ export function getDb(): D1Database | null {
   return bindings().DB ?? null;
 }
 
+/**
+ * Lets work finish after the browser that asked for it has gone. A Worker
+ * drops a request's unfinished work when its browser disconnects; this keeps
+ * the given work running, so a save that is half way through several outside
+ * calls is not left half made. Outside a Workers request it does nothing.
+ */
+export function finishEvenIfClosed(work: Promise<unknown>): void {
+  try {
+    getCloudflareContext().ctx.waitUntil(work.catch(() => undefined));
+  } catch {
+    // Not a Workers request.
+  }
+}
+
 /** R2 uploads bucket, or `null` until R2 is enabled and bound. */
 export function getUploadsBucket(): R2Bucket | null {
   return bindings().UPLOADS ?? null;
@@ -159,6 +173,21 @@ export function getPortalChatWebhook(): URL | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * GitHub token for the client site editor, or `null` until the
+ * PORTAL_SITE_EDITOR_GITHUB_TOKEN Worker secret is set. It is a fine-grained
+ * token for client site repositories only, with Contents and Pull requests set
+ * to read and write. It never lives in code and is never sent to a browser.
+ */
+export function getSiteEditorToken(): string | null {
+  const token = (
+    bindings().PORTAL_SITE_EDITOR_GITHUB_TOKEN ??
+    process.env.PORTAL_SITE_EDITOR_GITHUB_TOKEN ??
+    ''
+  ).trim();
+  return token || null;
 }
 
 /** Cloudflare account that owns feethedev-site (also in wrangler.jsonc). */

@@ -183,6 +183,60 @@ export async function notifyStudioOfClientFile(input: {
   return postToGoogleChat(lines.join('\n'), `files-${input.projectId}-${day}`);
 }
 
+/**
+ * Google Chat alert for a task a client marked done in their Connections box.
+ * One thread per client per day keeps a run of them together. Fails soft: the
+ * task is already saved and shows as done in admin.
+ */
+export async function notifyStudioOfTaskDone(input: {
+  clientId: string;
+  clientName: string;
+  company: string | null;
+  title: string;
+}): Promise<boolean> {
+  const tasks = new URL('/dashboard/admin#client-links', siteConfig.siteUrl);
+  const lines = [
+    `${clientLabel(input.clientName, input.company)} marked a task done.`,
+    `Task: ${oneLine(input.title, 120)}`,
+    `See their list: ${tasks.toString()}`,
+  ];
+  const day = new Date().toISOString().slice(0, 10);
+  return postToGoogleChat(lines.join('\n'), `tasks-${input.clientId}-${day}`);
+}
+
+/**
+ * Google Chat alert for the site editor: a client published a change, or sent
+ * one to the studio to publish. Fails soft: it also shows in admin.
+ */
+export async function notifyStudioOfSiteChange(input: {
+  clientId: string;
+  clientName: string;
+  company: string | null;
+  kind: 'published' | 'waiting';
+  lines: string[];
+  /** What the client wrote about the change, if anything. */
+  note: string | null;
+  /** True when the site does not deploy by itself after a merge. */
+  needsDeploy: boolean;
+}): Promise<boolean> {
+  const admin = new URL('/dashboard/admin#client-site', siteConfig.siteUrl);
+  const lines = [
+    `${clientLabel(input.clientName, input.company)} ${
+      input.kind === 'published'
+        ? 'published a change to their site.'
+        : 'sent a site change for you to publish.'
+    }`,
+    ...input.lines.slice(0, 8).map((line) => `• ${oneLine(line, 120)}`),
+    ...(input.note ? [`Their note: ${oneLine(input.note, 200)}`] : []),
+    ...(input.kind === 'published' && input.needsDeploy
+      ? ['The site does not deploy by itself: deploy it to put this live.']
+      : []),
+    `See it: ${admin.toString()}`,
+  ];
+  const day = new Date().toISOString().slice(0, 10);
+  return postToGoogleChat(lines.join('\n'), `site-${input.clientId}-${day}`);
+}
+
 const BILLING_TEXT: Record<BillingAlert['kind'], string> = {
   started: 'started a monthly service.',
   cancelled: 'cancelled a monthly service.',

@@ -4,6 +4,7 @@ import { notFound, redirect } from 'next/navigation';
 
 import { AdminBalances } from '@/components/portal/AdminBalances';
 import { AdminBilling } from '@/components/portal/AdminBilling';
+import { AdminConnections } from '@/components/portal/AdminConnections';
 import { AdminServices } from '@/components/portal/AdminServices';
 import { AdminSiteTools } from '@/components/portal/AdminSiteTools';
 import { MessageThread } from '@/components/portal/MessageThread';
@@ -13,6 +14,7 @@ import {
   labelClass,
 } from '@/components/portal/PortalForm';
 import { PortalUploadForm } from '@/components/portal/PortalUploadForm';
+import { getSiteEditorToken } from '@/lib/db';
 import type { PortalMessageRow } from '@/lib/db/types';
 import { dayIn } from '@/lib/portal/balance';
 import { loadAdminBillingView } from '@/lib/portal/billing-deps';
@@ -20,9 +22,11 @@ import { loadAdminSiteTools } from '@/lib/portal/site-sync';
 import {
   getPortalViewer,
   loadAdminBalances,
+  loadAdminConnections,
   loadAdminMessages,
   loadAdminOverview,
   loadAdminServices,
+  loadAdminSiteEditor,
 } from '@/lib/portal/server';
 import {
   PRIORITY_LABELS,

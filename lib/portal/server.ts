@@ -5,14 +5,19 @@ import { currentUser } from '@clerk/nextjs/server';
 import { getDb, nowIso, placeholders } from '@/lib/db';
 import type {
   PortalChangeRequestRow,
+  PortalClientAppRow,
   PortalClientBalanceRow,
   PortalClientBoxRow,
+  PortalClientLinkRow,
   PortalClientPaymentRow,
   PortalClientRow,
   PortalClientServiceRow,
+  PortalClientSiteRow,
+  PortalClientTaskRow,
   PortalFileRow,
   PortalMessageRow,
   PortalProjectRow,
+  PortalSiteChangeRow,
   PortalUpdateRow,
 } from '@/lib/db/types';
 
@@ -371,6 +376,203 @@ export async function loadAdminBalances(): Promise<AdminBalances | null> {
   } catch (error) {
     if (!tableMissing(error)) {
       console.error('[portal] admin balances load failed', error);
+    }
+    return null;
+  }
+}
+
+export type ClientExtras = {
+  /** Ids of the boxes the studio turned on for this client. */
+  boxes: string[];
+  links: PortalClientLinkRow[];
+  tasks: PortalClientTaskRow[];
+};
+
+/**
+ * One client's box switches with their links and tasks that were not removed,
+ * scoped by the client id from the Clerk session. Null when they could not be
+ * read (for example, before migration 0009): the dashboard then shows neither
+ * the Links box nor the Connections box.
+ */
+export async function loadClientExtras(
+  clientId: string,
+): Promise<ClientExtras | null> {
+  const db = getDb();
+  if (!db) return null;
+
+  try {
+    const [boxes, links, tasks] = await Promise.all([
+      db
+        .prepare('select box from portal_client_boxes where client_id = ?')
+        .bind(clientId)
+        .all<{ box: string }>(),
+      db
+        .prepare(
+          `select * from portal_client_links
+           where client_id = ? and removed_at is null
+           order by created_at, id`,
+        )
+        .bind(clientId)
+        .all<PortalClientLinkRow>(),
+      db
+        .prepare(
+          `select * from portal_client_tasks
+           where client_id = ? and removed_at is null
+           order by created_at, id`,
+        )
+        .bind(clientId)
+        .all<PortalClientTaskRow>(),
+    ]);
+    return {
+      boxes: boxes.results.map((row) => row.box),
+      links: links.results,
+      tasks: tasks.results,
+    };
+  } catch (error) {
+    if (!tableMissing(error)) {
+      console.error('[portal] links and tasks load failed', error);
+    }
+    return null;
+  }
+}
+
+export type AdminConnections = {
+  boxes: PortalClientBoxRow[];
+  links: PortalClientLinkRow[];
+  tasks: PortalClientTaskRow[];
+};
+
+/**
+ * Every client's box switches, links and tasks that were not removed, for
+ * studio admins. Null when they could not be read (before migration 0009).
+ */
+export async function loadAdminConnections(): Promise<AdminConnections | null> {
+  const db = getDb();
+  if (!db) return null;
+
+  try {
+    const [boxes, links, tasks] = await Promise.all([
+      db.prepare('select * from portal_client_boxes').all<PortalClientBoxRow>(),
+      db
+        .prepare(
+          `select * from portal_client_links
+           where removed_at is null order by created_at, id`,
+        )
+        .all<PortalClientLinkRow>(),
+      db
+        .prepare(
+          `select * from portal_client_tasks
+           where removed_at is null order by created_at, id`,
+        )
+        .all<PortalClientTaskRow>(),
+    ]);
+    return {
+      boxes: boxes.results,
+      links: links.results,
+      tasks: tasks.results,
+    };
+  } catch (error) {
+    if (!tableMissing(error)) {
+      console.error('[portal] admin links and tasks load failed', error);
+    }
+    return null;
+  }
+}
+
+export type ClientSiteEditor = {
+  /** Null until the studio set the client's site up. */
+  site: PortalClientSiteRow | null;
+  /** Their latest changes, newest first. */
+  changes: PortalSiteChangeRow[];
+  /** Ids of the AI apps the client uses. */
+  apps: string[];
+};
+
+/**
+ * One client's site settings, latest site changes and AI apps, scoped by the
+ * client id from the Clerk session. Null when they could not be read (for
+ * example, before migration 0010): the dashboard then shows no Site editor.
+ */
+export async function loadClientSiteEditor(
+  clientId: string,
+): Promise<ClientSiteEditor | null> {
+  const db = getDb();
+  if (!db) return null;
+
+  try {
+    const [site, changes, apps] = await Promise.all([
+      db
+        .prepare('select * from portal_client_sites where client_id = ?')
+        .bind(clientId)
+        .first<PortalClientSiteRow>(),
+      db
+        .prepare(
+          `select * from portal_site_changes
+           where client_id = ? order by created_at desc limit 12`,
+        )
+        .bind(clientId)
+        .all<PortalSiteChangeRow>(),
+      db
+        .prepare('select app from portal_client_apps where client_id = ?')
+        .bind(clientId)
+        .all<{ app: string }>(),
+    ]);
+    return {
+      site,
+      changes: changes.results,
+      apps: apps.results.map((row) => row.app),
+    };
+  } catch (error) {
+    if (!tableMissing(error)) {
+      console.error('[portal] site editor load failed', error);
+    }
+    return null;
+  }
+}
+
+export type AdminSiteEditor = {
+  sites: PortalClientSiteRow[];
+  /** The latest changes of every client, newest first. */
+  changes: PortalSiteChangeRow[];
+  apps: PortalClientAppRow[];
+  /** Clients whose Site editor box is on. */
+  shown: string[];
+};
+
+/**
+ * Every client's site settings, site changes and AI apps, for studio admins.
+ * Null when they could not be read (before migration 0010).
+ */
+export async function loadAdminSiteEditor(): Promise<AdminSiteEditor | null> {
+  const db = getDb();
+  if (!db) return null;
+
+  try {
+    const [sites, changes, apps, shown] = await Promise.all([
+      db
+        .prepare('select * from portal_client_sites')
+        .all<PortalClientSiteRow>(),
+      db
+        .prepare(
+          'select * from portal_site_changes order by created_at desc limit 200',
+        )
+        .all<PortalSiteChangeRow>(),
+      db.prepare('select * from portal_client_apps').all<PortalClientAppRow>(),
+      db
+        .prepare(
+          "select client_id from portal_client_boxes where box = 'site-editor'",
+        )
+        .all<{ client_id: string }>(),
+    ]);
+    return {
+      sites: sites.results,
+      changes: changes.results,
+      apps: apps.results,
+      shown: shown.results.map((row) => row.client_id),
+    };
+  } catch (error) {
+    if (!tableMissing(error)) {
+      console.error('[portal] admin site editor load failed', error);
     }
     return null;
   }
