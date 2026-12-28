@@ -63,6 +63,9 @@ export const TASK_TOPICS = [
 ] as const;
 export type TaskTopicId = (typeof TASK_TOPICS)[number]['id'];
 
+/** The lead admin of the Google Workspace account that clients are users in. */
+export const WORKSPACE_ADMIN = 'ceo@feethedeveloper.com';
+
 /**
  * Ready-made Google Workspace tasks. None is assigned until King Fee ticks it
  * for a client. Each link is Google's own address for that app.
@@ -71,8 +74,8 @@ export const WORKSPACE_TASKS = [
   {
     key: 'gw-sign-in',
     title: 'Sign in to your Google Workspace account',
-    details:
-      'Use the business address Fee The Developer set up for you, not a personal Gmail address.',
+    details: `Use the business address Fee The Developer set up for you, not a personal Gmail address.
+Your Google Workspace administrator is Fee The Developer: ${WORKSPACE_ADMIN}. If you cannot sign in, write to that address. Never send anyone your password.`,
     link: 'https://accounts.google.com/',
   },
   {

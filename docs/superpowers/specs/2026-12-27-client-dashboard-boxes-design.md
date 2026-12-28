@@ -9,10 +9,11 @@ Status, 2026-12-27:
   merged and deployed, migration 0009 applied.
 - The site editor (the first build of part 6) was asked for by King Fee on
   2026-12-27. Its code is live from the same pull request, migration 0010
-  applied. No GitHub credential is set, so no client can use it yet.
+  applied. The GitHub credential was added the same day. No real draft or
+  publish has been tested yet.
 - The assistant (the first build of part 7) was asked for by King Fee on
-  2026-12-27. Built and tested on a local branch; not live. It needs no
-  migration.
+  2026-12-27. Live since that day: pull request #83 merged and deployed. It
+  needs no migration.
 
 ## Why
 
@@ -56,7 +57,7 @@ further down, and the first build of part 6 follows it as "Site editor".
 | 4. Connector for Claude, ChatGPT, Muse, Grok and Gemini                                                     | Built (Connections box). Muse steps added 2026-12-27 from three guides that agree; not tried in the Muse app.   |
 | 5. Google Workspace portal (sync, notices, scheduling, drives, courses, to-dos)                             | Only tasks that send the client to each Google app are built. Nothing syncs with Google yet.                    |
 | 6. Site editor tied to her repository (change, pull request, publish)                                       | Colors and pictures built (Site editor box). It needs a GitHub credential.                                      |
-| 7. Assistant in the dashboard (finding things, updates, to-dos, recommendations from site health and tasks) | First build done (Assistant box), not live.                                                                     |
+| 7. Assistant in the dashboard (finding things, updates, to-dos, recommendations from site health and tasks) | First build live (Assistant box).                                                                               |
 
 ### Part 4: what each app's own help page says (read 2026-12-27)
 
