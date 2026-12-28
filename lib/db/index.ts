@@ -91,6 +91,7 @@ type Bindings = {
   DRIVE_INTAKE_FOLDER_ID?: string;
   STRIPE_WEBHOOK_SECRET?: string;
   PORTAL_PLANS?: string;
+  PORTAL_SITE_EDITOR_GITHUB_TOKEN?: string;
   PORTAL_SITE_SYNC_PRIVATE_KEY?: string;
 };
 

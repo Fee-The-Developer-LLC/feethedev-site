@@ -1,8 +1,8 @@
 # Tools on a client's own website, turned on from the dashboard
 
-Status, 2026-12-27: asked for by King Fee. Built and tested on branch
-`feat/client-site-tools`; not live. Nothing is committed, migration 0010 is not
-applied and the signing key does not exist yet.
+Status, 2026-12-27: asked for by King Fee. Merged in pull request #82, but that
+merge did not build, so it is not live. Migration 0011 is not applied and the
+signing key does not exist yet.
 
 ## Why
 
@@ -89,14 +89,16 @@ signed list at its saved address, at most once a minute.
 
 ## Data
 
-Migration `0010_client_sites.sql`, one new table, nothing in 0001-0008 changed:
+Migration `0011_client_site_tools.sql`, one new table, nothing in 0001-0010
+changed:
 
-- `portal_client_sites (client_id, origin, tools_on, seq, report, reported_at,
+- `portal_client_site_tools (client_id, origin, tools_on, seq, report, reported_at,
 sent_at, send_error, created_at, updated_at)`.
 
-The number is 0010 because 0009 belongs to the links and tasks build, which is
-not merged. The two do not depend on each other. The dashboard works before the
-migration is applied: the section says the update is needed.
+It was first written as 0010 with a table named `portal_client_sites`. The site
+editor (pull request #81) already uses that name, with other columns, so this
+one was renamed. The two do not depend on each other. The dashboard works before
+the migration is applied: the section says the update is needed.
 
 ## Approaches considered
 
@@ -159,7 +161,7 @@ build`, and a send between the two live sites.
 1. Commit, push and open a pull request. `package.json` and
    `app/dashboard/admin/page.tsx` are also changed by the links and tasks
    branch, so whichever merges second has a small conflict to settle there.
-2. Apply migration 0010 to production.
+2. Apply migration 0011 to production.
 3. Run `node scripts/site-sync-key.mjs --apply` once. It stores the private key
    on the Worker and prints the public key.
 4. Merge (this deploys the site).

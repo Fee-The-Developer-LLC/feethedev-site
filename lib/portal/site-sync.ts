@@ -8,7 +8,7 @@ import {
   parseSiteReport,
   signatureHeader,
   toolsOn,
-  type PortalClientSiteRow,
+  type PortalSiteToolsRow,
   type SiteReport,
 } from '@/lib/portal/site-tools';
 
@@ -18,22 +18,22 @@ const tableMissing = (error: unknown) =>
   String(error).includes('no such table');
 
 export type AdminSiteTools = {
-  sites: PortalClientSiteRow[];
+  sites: PortalSiteToolsRow[];
   /** False until the PORTAL_SITE_SYNC_PRIVATE_KEY Worker secret is set. */
   canSend: boolean;
 };
 
 /**
  * Every connected client site, for studio admins. Null when they could not be
- * read (before migration 0010).
+ * read (before migration 0011).
  */
 export async function loadAdminSiteTools(): Promise<AdminSiteTools | null> {
   const db = getDb();
   if (!db) return null;
   try {
     const sites = await db
-      .prepare('select * from portal_client_sites order by created_at')
-      .all<PortalClientSiteRow>();
+      .prepare('select * from portal_client_site_tools order by created_at')
+      .all<PortalSiteToolsRow>();
     return { sites: sites.results, canSend: getSiteSyncKey() !== null };
   } catch (error) {
     if (!tableMissing(error)) {
@@ -87,20 +87,20 @@ export async function sendToSite(
     };
   }
 
-  let site: PortalClientSiteRow | null;
+  let site: PortalSiteToolsRow | null;
   if (what === 'list') {
     site = await db
       .prepare(
-        `update portal_client_sites set seq = seq + 1, updated_at = ?
+        `update portal_client_site_tools set seq = seq + 1, updated_at = ?
          where client_id = ? returning *`,
       )
       .bind(nowIso(), clientId)
-      .first<PortalClientSiteRow>();
+      .first<PortalSiteToolsRow>();
   } else {
     site = await db
-      .prepare('select * from portal_client_sites where client_id = ?')
+      .prepare('select * from portal_client_site_tools where client_id = ?')
       .bind(clientId)
-      .first<PortalClientSiteRow>();
+      .first<PortalSiteToolsRow>();
   }
   if (!site)
     return { ok: false, message: 'Connect a site for this client first.' };
@@ -152,7 +152,7 @@ export async function sendToSite(
   if (result.ok) {
     await db
       .prepare(
-        `update portal_client_sites
+        `update portal_client_site_tools
          set report = ?, reported_at = ?, sent_at = ?, send_error = null
          where client_id = ?`,
       )
@@ -161,7 +161,7 @@ export async function sendToSite(
   } else {
     await db
       .prepare(
-        `update portal_client_sites set sent_at = ?, send_error = ?
+        `update portal_client_site_tools set sent_at = ?, send_error = ?
          where client_id = ?`,
       )
       .bind(now, result.message.slice(0, SITE_TOOL_LIMITS.error), clientId)

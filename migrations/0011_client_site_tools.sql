@@ -5,7 +5,7 @@
 -- answers with every tool it has and where each stands. The rules are in
 -- lib/portal/site-tools.ts.
 --
---   portal_client_sites   one website per client.
+--   portal_client_site_tools   one website per client.
 --       origin       https://the-site, no path. The signed list is only ever
 --                    sent to this address.
 --       tools_on     JSON array of the tool keys the studio turned on. The
@@ -19,13 +19,13 @@
 --       sent_at      when a list was last sent, delivered or not.
 --       send_error   why the last send failed. Null after a delivered one.
 --
--- The number is 0010 because 0009 belongs to the links and tasks build, which
--- is not merged yet. The two do not depend on each other.
+-- This is not portal_client_sites (0010), which holds where the site editor
+-- finds a client's repository. The two do not depend on each other.
 --
--- Nothing in 0001-0008 is changed. Apply with: npm run db:migrate:remote (or the
+-- Nothing in 0001-0010 is changed. Apply with: npm run db:migrate:remote (or the
 -- "D1 migrations" workflow). The dashboard works before it is applied.
 
-create table if not exists portal_client_sites (
+create table if not exists portal_client_site_tools (
   client_id text primary key references portal_clients (id) on delete cascade,
   origin text not null unique
     check (origin like 'https://%' and length(origin) <= 200),

@@ -16,6 +16,7 @@ import type {
   PortalRequestStatus,
 } from '@/lib/db/types';
 import { mediaKind } from '@/lib/portal/media';
+import type { AssistantContext } from '@/lib/portal/assistant';
 import type { BalanceView } from '@/lib/portal/balance';
 import type { LinksView, TasksView } from '@/lib/portal/connections';
 import type { DashboardPlan } from '@/lib/portal/billing-deps';
@@ -38,6 +39,7 @@ import { cn } from '@/lib/utils';
 
 import { bookingKindFor } from '@/lib/portal/onboarding';
 import { BookingCalendar } from './BookingCalendar';
+import { AssistantBox } from './AssistantBox';
 import { ConnectionsBox, type Connector } from './ConnectionsBox';
 import { LinksBox } from './LinksBox';
 import { MediaUploader } from './MediaUploader';
@@ -63,6 +65,7 @@ import {
   PlugIcon,
   ProjectsIcon,
   RequestsIcon,
+  SearchIcon,
   SendIcon,
   ShieldIcon,
   SupportIcon,
@@ -278,6 +281,7 @@ export function ClientWorkspaceView({
   tasks,
   siteEditor,
   apps,
+  assistant,
   thread,
   isAdmin,
   initialView = 'overview',
@@ -307,6 +311,8 @@ export function ClientWorkspaceView({
   siteEditor: SiteEditorView | null;
   /** Ids of the AI apps the studio marked for this client. */
   apps: string[];
+  /** Whether the studio turned the Assistant box on for this client. */
+  assistant: boolean;
   thread: PortalThread;
   isAdmin: boolean;
   initialView?: 'overview' | 'messages';
@@ -351,6 +357,30 @@ export function ClientWorkspaceView({
 
   const activeProject =
     projects.find((p) => p.id === selectedProjectId) ?? projects[0] ?? null;
+
+  const siteHealth = activeProject
+    ? insights[activeProject.id]?.health
+    : undefined;
+  const assistantContext: AssistantContext = {
+    hasProject: projects.length > 0,
+    messages: thread.ready,
+    unread: newMessages,
+    tasks: tasks
+      ? [...tasks.groups.flatMap((group) => group.items), ...tasks.done]
+      : null,
+    connectors,
+    apps,
+    siteEditor: siteEditor && {
+      ready: siteEditor.ready,
+      publishMode: siteEditor.publishMode,
+      autoDeploy: siteEditor.autoDeploy,
+      draft: siteEditor.draft?.status ?? null,
+    },
+    links: links !== null,
+    payments: balance !== null,
+    plan: plan !== null,
+    siteAnswered: siteHealth ? siteHealth.state === 'up' : null,
+  };
 
   const jumpToOverviewSection = (sectionId: string, tab?: PortalTabId) => {
     setView('overview');
@@ -452,6 +482,22 @@ export function ClientWorkspaceView({
                 </span>
               )}
             </button>
+
+            {assistant && (
+              <a
+                href="#assistant"
+                onClick={(event) => {
+                  if (view !== 'overview') {
+                    event.preventDefault();
+                    jumpToOverviewSection('assistant', 'overview');
+                  }
+                }}
+                className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-muted transition-colors hover:bg-white/[0.05] hover:text-silver focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma"
+              >
+                <SearchIcon className="h-[18px] w-[18px] shrink-0" />
+                <span>Assistant</span>
+              </a>
+            )}
 
             <a
               href="#projects"
@@ -879,6 +925,9 @@ export function ClientWorkspaceView({
                 <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
                   {/* LEFT COLUMN (Wider: 8 cols) */}
                   <div className="min-w-0 space-y-6 lg:col-span-8">
+                    {/* Only when the studio turned it on for this client. */}
+                    {assistant && <AssistantBox context={assistantContext} />}
+
                     {/* 1. Project Signal Rail & Project Center */}
                     <div id="projects" className="scroll-mt-20 space-y-6">
                       {projects.length === 0 ? (

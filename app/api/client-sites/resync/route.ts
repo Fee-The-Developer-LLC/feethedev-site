@@ -5,7 +5,7 @@ import { sendToSite } from '@/lib/portal/site-sync';
 import {
   maySendAgain,
   parseSiteOrigin,
-  type PortalClientSiteRow,
+  type PortalSiteToolsRow,
 } from '@/lib/portal/site-tools';
 
 /**
@@ -44,9 +44,9 @@ export async function POST(request: Request) {
 
   try {
     const row = await db
-      .prepare('select * from portal_client_sites where origin = ?')
+      .prepare('select * from portal_client_site_tools where origin = ?')
       .bind(origin.value)
-      .first<PortalClientSiteRow>();
+      .first<PortalSiteToolsRow>();
     // A site that has never been sent a list is not sent one from here: the
     // first send is the studio's, from /dashboard/admin.
     if (row && row.seq > 0 && maySendAgain(row.sent_at, Date.now())) {

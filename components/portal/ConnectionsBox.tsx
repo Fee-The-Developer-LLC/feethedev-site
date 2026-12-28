@@ -3,12 +3,14 @@
 import { useState, useTransition } from 'react';
 
 import { setTaskDone } from '@/app/dashboard/task-actions';
+import { taskGuide } from '@/lib/portal/assistant';
 import { dayIn, formatDay } from '@/lib/portal/balance';
 import type { TaskItem, TasksView } from '@/lib/portal/connections';
 import type { ActionResult } from '@/lib/portal/shared';
 import { cn } from '@/lib/utils';
 
 import { ConnectPanel } from './ConnectPanel';
+import { GuideSteps } from './GuideSteps';
 import { CheckCircleIcon, ExternalLinkIcon } from './PortalIcons';
 
 const labelClass =
@@ -86,6 +88,25 @@ function TaskButton({
   );
 }
 
+/** The steps for one task, closed until asked for. */
+function TaskSteps({ task }: { task: TaskItem }) {
+  const guide = taskGuide(task);
+  return (
+    <details className="mt-2 text-sm leading-6 text-slate-300">
+      <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-plasma hover:text-silver focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma">
+        How to do this
+        <span className="sr-only">: {task.title}</span>
+      </summary>
+      <div className="space-y-2 pb-1">
+        <GuideSteps steps={guide.steps} />
+        {guide.note && (
+          <p className="text-xs leading-5 text-muted">{guide.note}</p>
+        )}
+      </div>
+    </details>
+  );
+}
+
 /**
  * Where a client connects things: the tasks the studio assigned (the first are
  * Google Workspace ones), then each of their connectors with the steps for
@@ -156,7 +177,8 @@ export function ConnectionsBox({
                           {task.details}
                         </p>
                       )}
-                      <div className="mt-3 flex flex-wrap items-center gap-2.5">
+                      <TaskSteps task={task} />
+                      <div className="mt-2 flex flex-wrap items-center gap-2.5">
                         {task.link && (
                           <a
                             href={task.link}

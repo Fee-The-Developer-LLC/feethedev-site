@@ -146,6 +146,7 @@ export default async function DashboardPage({
             : null
         }
         apps={siteEditor?.apps ?? []}
+        assistant={extras?.boxes.includes('assistant') ?? false}
         thread={thread}
         initialView={view === 'messages' ? 'messages' : 'overview'}
         isAdmin={viewer.isAdmin}
