@@ -91,6 +91,7 @@ type Bindings = {
   DRIVE_INTAKE_FOLDER_ID?: string;
   STRIPE_WEBHOOK_SECRET?: string;
   PORTAL_PLANS?: string;
+  PORTAL_SITE_SYNC_PRIVATE_KEY?: string;
 };
 
 function bindings(): Bindings {
@@ -241,6 +242,21 @@ export function getStripeWebhookSecret(): string | null {
     ''
   ).trim();
   return process.env.STRIPE_SECRET_KEY && secret ? secret : null;
+}
+
+/**
+ * The key that signs the tool list sent to client sites, or `null` until the
+ * PORTAL_SITE_SYNC_PRIVATE_KEY Worker secret is set. It is an Ed25519 private
+ * key (PKCS #8, base64) made by scripts/site-sync-key.mjs and never lives in
+ * code. Client sites hold only the matching public key.
+ */
+export function getSiteSyncKey(): string | null {
+  const key = (
+    bindings().PORTAL_SITE_SYNC_PRIVATE_KEY ??
+    process.env.PORTAL_SITE_SYNC_PRIVATE_KEY ??
+    ''
+  ).trim();
+  return key || null;
 }
 
 /**
