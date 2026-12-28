@@ -285,3 +285,89 @@ export type PortalClientPaymentRow = {
   voided_at: string | null;
   created_at: string;
 };
+
+// Links and tasks for one client (migrations/0009_client_links_tasks.sql).
+
+export type PortalClientLinkRow = {
+  id: string;
+  submission_id: string;
+  client_id: string;
+  /** A link kind from lib/portal/connections.ts (LINK_KINDS). */
+  kind: string;
+  /** The name on the button. Null uses the kind's name. */
+  label: string | null;
+  url: string;
+  /** Set by "Remove" in admin. The row is kept and no longer shows. */
+  removed_at: string | null;
+  created_at: string;
+};
+
+export type PortalClientTaskRow = {
+  id: string;
+  submission_id: string;
+  client_id: string;
+  /** A topic from lib/portal/connections.ts (TASK_TOPICS). */
+  topic: string;
+  /** The ready-made task it came from (WORKSPACE_TASKS), if any. */
+  preset: string | null;
+  title: string;
+  details: string | null;
+  link_url: string | null;
+  done_at: string | null;
+  done_by: 'client' | 'studio' | null;
+  /** Set by "Remove" in admin. The row is kept and no longer shows. */
+  removed_at: string | null;
+  created_at: string;
+};
+
+// The site editor and the AI apps a client uses
+// (migrations/0010_client_site_editor.sql).
+
+export type PortalClientAppRow = {
+  client_id: string;
+  /** An app id from lib/portal/site-editor.ts (AI_APPS). */
+  app: string;
+  created_at: string;
+};
+
+export type PortalClientSiteRow = {
+  client_id: string;
+  /** owner/name on GitHub. */
+  repo: string;
+  /** The branch the site is published from. */
+  branch: string;
+  /** The stylesheet whose color values may change. */
+  colors_path: string;
+  /** The folder whose pictures may be replaced. */
+  images_path: string;
+  site_url: string;
+  /** Where the pictures folder shows on the live site, such as /images. */
+  images_web_path: string;
+  /** Who publishes a draft: the client, or the studio after a look. */
+  publish_mode: 'client' | 'studio';
+  /** 1 when the site deploys by itself after a merge. */
+  auto_deploy: number;
+  created_at: string;
+  updated_at: string;
+};
+
+export type PortalSiteChangeRow = {
+  id: string;
+  submission_id: string;
+  client_id: string;
+  repo: string;
+  branch: string;
+  /** The draft's branch, portal/<id>. */
+  head_ref: string;
+  base_sha: string;
+  /** The draft's one commit. Publishing merges this commit and no other. */
+  head_sha: string;
+  pr_number: number;
+  /** JSON, read with parseSummary in lib/portal/site-editor.ts. */
+  summary: string;
+  status: 'open' | 'waiting' | 'published' | 'discarded' | 'declined';
+  merged_sha: string | null;
+  decided_by: 'client' | 'studio' | null;
+  decided_at: string | null;
+  created_at: string;
+};

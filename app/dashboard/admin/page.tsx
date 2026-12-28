@@ -4,7 +4,9 @@ import { notFound, redirect } from 'next/navigation';
 
 import { AdminBalances } from '@/components/portal/AdminBalances';
 import { AdminBilling } from '@/components/portal/AdminBilling';
+import { AdminConnections } from '@/components/portal/AdminConnections';
 import { AdminServices } from '@/components/portal/AdminServices';
+import { AdminSiteEditor } from '@/components/portal/AdminSiteEditor';
 import { MessageThread } from '@/components/portal/MessageThread';
 import {
   PortalForm,
@@ -12,15 +14,18 @@ import {
   labelClass,
 } from '@/components/portal/PortalForm';
 import { PortalUploadForm } from '@/components/portal/PortalUploadForm';
+import { getSiteEditorToken } from '@/lib/db';
 import type { PortalMessageRow } from '@/lib/db/types';
 import { dayIn } from '@/lib/portal/balance';
 import { loadAdminBillingView } from '@/lib/portal/billing-deps';
 import {
   getPortalViewer,
   loadAdminBalances,
+  loadAdminConnections,
   loadAdminMessages,
   loadAdminOverview,
   loadAdminServices,
+  loadAdminSiteEditor,
 } from '@/lib/portal/server';
 import {
   PRIORITY_LABELS,
@@ -61,13 +66,16 @@ export default async function PortalAdminPage() {
   if (!viewer) redirect('/sign-in?redirect_url=/dashboard/admin');
   if (!viewer.isAdmin) notFound();
 
-  const [overview, thread, services, plans, balances] = await Promise.all([
-    loadAdminOverview(),
-    loadAdminMessages(),
-    loadAdminServices(),
-    loadAdminBillingView(),
-    loadAdminBalances(),
-  ]);
+  const [overview, thread, services, plans, balances, connections, siteEditor] =
+    await Promise.all([
+      loadAdminOverview(),
+      loadAdminMessages(),
+      loadAdminServices(),
+      loadAdminBillingView(),
+      loadAdminBalances(),
+      loadAdminConnections(),
+      loadAdminSiteEditor(),
+    ]);
   if (!overview) {
     return (
       <main id="main-content" className="shell min-h-screen py-16">
@@ -634,6 +642,21 @@ export default async function PortalAdminPage() {
           clients={clients}
           data={balances}
           today={dayIn(new Date())}
+          className={panel}
+          eyebrowClassName={eyebrow}
+        />
+
+        <AdminConnections
+          clients={clients}
+          data={connections}
+          className={panel}
+          eyebrowClassName={eyebrow}
+        />
+
+        <AdminSiteEditor
+          clients={clients}
+          data={siteEditor}
+          tokenSet={getSiteEditorToken() !== null}
           className={panel}
           eyebrowClassName={eyebrow}
         />

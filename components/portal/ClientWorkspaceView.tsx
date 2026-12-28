@@ -17,8 +17,10 @@ import type {
 } from '@/lib/db/types';
 import { mediaKind } from '@/lib/portal/media';
 import type { BalanceView } from '@/lib/portal/balance';
+import type { LinksView, TasksView } from '@/lib/portal/connections';
 import type { DashboardPlan } from '@/lib/portal/billing-deps';
 import type { ClientWorkspace, PortalThread } from '@/lib/portal/server';
+import type { SiteEditorView } from '@/lib/portal/site-editor';
 import type { ServicesView } from '@/lib/portal/service-view';
 import {
   PORTAL_LIMITS,
@@ -36,6 +38,8 @@ import { cn } from '@/lib/utils';
 
 import { bookingKindFor } from '@/lib/portal/onboarding';
 import { BookingCalendar } from './BookingCalendar';
+import { ConnectionsBox, type Connector } from './ConnectionsBox';
+import { LinksBox } from './LinksBox';
 import { MediaUploader } from './MediaUploader';
 import { MessagesWorkspace } from './MessagesWorkspace';
 import { PaymentMeter } from './PaymentMeter';
@@ -51,10 +55,12 @@ import {
   EditNoteIcon,
   ExternalLinkIcon,
   FilesIcon,
+  LinkIcon,
   MailIcon,
   MessagesIcon,
   OverviewIcon,
   PhoneIcon,
+  PlugIcon,
   ProjectsIcon,
   RequestsIcon,
   SendIcon,
@@ -66,6 +72,7 @@ import {
 import { PortalUploadForm } from './PortalUploadForm';
 import { PortalTabBar, type PortalTabId } from './PortalTabBar';
 import { ServicesSection } from './ServicesSection';
+import { SiteEditorBox } from './SiteEditorBox';
 import { SiteHubPanels } from './SiteHubPanels';
 
 export { ArrowIcon };
@@ -267,6 +274,10 @@ export function ClientWorkspaceView({
   plan,
   planLabel,
   balance,
+  links,
+  tasks,
+  siteEditor,
+  apps,
   thread,
   isAdmin,
   initialView = 'overview',
@@ -282,6 +293,20 @@ export function ClientWorkspaceView({
   planLabel: string | null;
   /** The payment meter. Null unless the studio turned it on for this client. */
   balance: BalanceView | null;
+  /** The Links box. Null unless the studio turned it on for this client. */
+  links: LinksView | null;
+  /**
+   * The tasks in the Connections box. Null unless the studio turned that box
+   * on for this client.
+   */
+  tasks: TasksView | null;
+  /**
+   * The Site editor box. Null unless the studio set the client's site up and
+   * turned the box on.
+   */
+  siteEditor: SiteEditorView | null;
+  /** Ids of the AI apps the studio marked for this client. */
+  apps: string[];
   thread: PortalThread;
   isAdmin: boolean;
   initialView?: 'overview' | 'messages';
@@ -302,6 +327,20 @@ export function ClientWorkspaceView({
     (m) => m.author === 'studio' && !m.read_at,
   ).length;
   const previewMessages = thread.messages.slice(0, 3);
+  const openTasks = tasks ? tasks.total - tasks.doneCount : 0;
+  // Every connector the client has, as "Your services" lists them.
+  const connectors: Connector[] = services.cards.flatMap((card) =>
+    card.action.kind === 'connect'
+      ? [
+          {
+            id: card.id,
+            name: card.name,
+            address: card.action.address,
+            signIn: card.action.signIn,
+          },
+        ]
+      : [],
+  );
 
   const [view, setView] = useState<'overview' | 'messages'>(initialView);
   const [activeTab, setActiveTab] = useState<PortalTabId>(initialView);
@@ -427,6 +466,69 @@ export function ClientWorkspaceView({
               <ProjectsIcon className="h-[18px] w-[18px] shrink-0" />
               <span>Projects</span>
             </a>
+
+            {tasks && (
+              <a
+                href="#connections"
+                onClick={(event) => {
+                  if (view !== 'overview') {
+                    event.preventDefault();
+                    jumpToOverviewSection('connections', 'overview');
+                  }
+                }}
+                className="flex items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-sm text-muted transition-colors hover:bg-white/[0.05] hover:text-silver focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma"
+              >
+                <span className="flex items-center gap-3">
+                  <PlugIcon className="h-[18px] w-[18px] shrink-0" />
+                  <span>Connections</span>
+                </span>
+                {openTasks > 0 && (
+                  <span className="rounded bg-plasma/15 px-1.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-plasma">
+                    {openTasks}
+                    <span className="sr-only"> to do</span>
+                  </span>
+                )}
+              </a>
+            )}
+
+            {siteEditor && (
+              <a
+                href="#site-editor"
+                onClick={(event) => {
+                  if (view !== 'overview') {
+                    event.preventDefault();
+                    jumpToOverviewSection('site-editor', 'overview');
+                  }
+                }}
+                className="flex items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-sm text-muted transition-colors hover:bg-white/[0.05] hover:text-silver focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma"
+              >
+                <span className="flex items-center gap-3">
+                  <EditNoteIcon className="h-[18px] w-[18px] shrink-0" />
+                  <span>Site editor</span>
+                </span>
+                {siteEditor.draft && (
+                  <span className="rounded bg-plasma/15 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-plasma">
+                    Draft
+                  </span>
+                )}
+              </a>
+            )}
+
+            {links && (
+              <a
+                href="#links"
+                onClick={(event) => {
+                  if (view !== 'overview') {
+                    event.preventDefault();
+                    jumpToOverviewSection('links', 'overview');
+                  }
+                }}
+                className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-muted transition-colors hover:bg-white/[0.05] hover:text-silver focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plasma"
+              >
+                <LinkIcon className="h-[18px] w-[18px] shrink-0" />
+                <span>Links</span>
+              </a>
+            )}
 
             <a
               href="#updates"
@@ -1049,8 +1151,18 @@ export function ClientWorkspaceView({
                       )}
                     </div>
 
-                    {/* The balance, plan and services belong to the client, so
-                        the project switcher does not change them. */}
+                    {/* These boxes belong to the client, so the project
+                        switcher does not change them. The first four show
+                        only when the studio turned them on for this client. */}
+                    {siteEditor && <SiteEditorBox view={siteEditor} />}
+                    {tasks && (
+                      <ConnectionsBox
+                        tasks={tasks}
+                        connectors={connectors}
+                        uses={apps}
+                      />
+                    )}
+                    {links && <LinksBox view={links} />}
                     {balance && <PaymentMeter view={balance} />}
                     {plan && <PlanPanel plan={plan} />}
                     <ServicesSection {...services} />

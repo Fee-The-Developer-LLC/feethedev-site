@@ -14,6 +14,11 @@ import type {
 /** Boxes King Fee can turn on for one client. Off until a row says on. */
 export const CLIENT_BOXES = [
   { id: 'payments', label: 'Payment meter' },
+  // The rules for these two are in lib/portal/connections.ts.
+  { id: 'links', label: 'Links' },
+  { id: 'connections', label: 'Connections' },
+  // The rules for this one are in lib/portal/site-editor.ts.
+  { id: 'site-editor', label: 'Site editor' },
 ] as const;
 export type ClientBoxId = (typeof CLIENT_BOXES)[number]['id'];
 
