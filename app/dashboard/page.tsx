@@ -15,17 +15,24 @@ import {
 import { OnboardingPanel } from '@/components/portal/OnboardingPanel';
 import { PlanPanel } from '@/components/portal/PlanPanel';
 import { ServicesSection } from '@/components/portal/ServicesSection';
+import { getSiteEditorToken } from '@/lib/db';
 import type { PortalClientServiceRow, PortalProjectRow } from '@/lib/db/types';
 import { balanceView, dayIn } from '@/lib/portal/balance';
+import { linksView, tasksView } from '@/lib/portal/connections';
+import { siteEditorView } from '@/lib/portal/site-editor';
 import { loadDashboardPlan } from '@/lib/portal/billing-deps';
 import {
   getPortalViewer,
   loadClientBalance,
+  loadClientExtras,
   loadClientMessages,
   loadClientServices,
+  loadClientSiteEditor,
   loadClientWorkspace,
   markMessagesRead,
   type ClientBalance,
+  type ClientExtras,
+  type ClientSiteEditor,
   type ClientWorkspace,
   type PortalThread,
 } from '@/lib/portal/server';
@@ -75,15 +82,22 @@ export default async function DashboardPage({
   let thread: PortalThread | null = null;
   // The balance and plan name King Fee set for this client, if any.
   let account: ClientBalance | null = null;
+  // The boxes King Fee turned on for this client, with their links and tasks.
+  let extras: ClientExtras | null = null;
+  // Their site settings and site changes, and the AI apps they use.
+  let siteEditor: ClientSiteEditor | null = null;
 
   if (viewer.client) {
     const clientId = viewer.client.id;
-    [workspace, thread, serviceRows, account] = await Promise.all([
-      loadClientWorkspace(clientId),
-      loadClientMessages(clientId),
-      loadClientServices(clientId),
-      loadClientBalance(clientId),
-    ]);
+    [workspace, thread, serviceRows, account, extras, siteEditor] =
+      await Promise.all([
+        loadClientWorkspace(clientId),
+        loadClientMessages(clientId),
+        loadClientServices(clientId),
+        loadClientBalance(clientId),
+        loadClientExtras(clientId),
+        loadClientSiteEditor(clientId),
+      ]);
     projects = workspace?.projects ?? null;
   }
 
@@ -114,6 +128,24 @@ export default async function DashboardPage({
             ? balanceView(account.balance, account.payments, dayIn(new Date()))
             : null
         }
+        links={
+          extras?.boxes.includes('links')
+            ? linksView(extras.links, workspace.projects)
+            : null
+        }
+        tasks={
+          extras?.boxes.includes('connections') ? tasksView(extras.tasks) : null
+        }
+        siteEditor={
+          extras?.boxes.includes('site-editor') && siteEditor?.site
+            ? siteEditorView(
+                siteEditor.site,
+                siteEditor.changes,
+                getSiteEditorToken() !== null,
+              )
+            : null
+        }
+        apps={siteEditor?.apps ?? []}
         thread={thread}
         initialView={view === 'messages' ? 'messages' : 'overview'}
         isAdmin={viewer.isAdmin}
