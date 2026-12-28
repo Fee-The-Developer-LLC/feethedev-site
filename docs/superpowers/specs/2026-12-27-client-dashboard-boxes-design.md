@@ -5,10 +5,10 @@ Status, 2026-12-27:
 - Part 1 (payment meter) is live: pull request #80 merged and deployed,
   migration 0008 applied.
 - Links, connections and assigned tasks (the first build of parts 2 to 5) were
-  asked for by King Fee on 2026-12-27. Built and tested on branch
-  `feat/client-links-connections`; not live, migration 0009 not applied.
+  asked for by King Fee on 2026-12-27. Built, tested and in pull request #81
+  (`feat/client-links-connections`); not live, migration 0009 not applied.
 - The site editor (the first build of part 6) was asked for by King Fee on
-  2026-12-27. Built, tested and reviewed on the same branch; not live,
+  2026-12-27. Built, tested, reviewed and in the same pull request; not live,
   migration 0010 not applied and no GitHub credential set.
 
 ## Why
