@@ -2,7 +2,7 @@ import {
   connectClientSite,
   resendClientSite,
   saveClientSiteTools,
-} from '@/app/dashboard/admin/site-actions';
+} from '@/app/dashboard/admin/site-tool-actions';
 import {
   PortalForm,
   fieldClass,
@@ -79,8 +79,8 @@ export function AdminSiteTools({
 
       {!data ? (
         <p className="mt-4 text-sm text-coral">
-          Client sites could not be read. This needs database update 0010
-          (0010_client_sites.sql).
+          Client sites could not be read. This needs database update 0011
+          (0011_client_site_tools.sql).
         </p>
       ) : clients.length === 0 ? (
         <p className="mt-4 text-sm text-slate-400">Attach a client first.</p>

@@ -32,7 +32,7 @@ export const SITE_TOOL_LIMITS = {
 
 const TOOL_KEY = /^[a-z0-9-]{1,40}$/;
 
-export type PortalClientSiteRow = {
+export type PortalSiteToolsRow = {
   client_id: string;
   /** https://the-site, no path. The signed list is only ever sent here. */
   origin: string;
@@ -177,7 +177,7 @@ export function parseSiteReport(
 
 /** A stored report, or null when there is none or it no longer reads. */
 export function storedReport(
-  row: Pick<PortalClientSiteRow, 'origin' | 'report'>,
+  row: Pick<PortalSiteToolsRow, 'origin' | 'report'>,
 ): SiteReport | null {
   if (!row.report) return null;
   try {
@@ -192,7 +192,7 @@ export function storedReport(
 }
 
 /** The tool keys a row has on. Anything unreadable counts as none. */
-export function toolsOn(row: Pick<PortalClientSiteRow, 'tools_on'>): string[] {
+export function toolsOn(row: Pick<PortalSiteToolsRow, 'tools_on'>): string[] {
   try {
     const list: unknown = JSON.parse(row.tools_on);
     return Array.isArray(list)
@@ -306,7 +306,7 @@ export type SiteToolsView = {
 
 /** One site's tools for the admin page, under the site's own group names. */
 export function siteToolsView(
-  row: PortalClientSiteRow,
+  row: PortalSiteToolsRow,
   report: SiteReport,
 ): SiteToolsView {
   const on = new Set(toolsOn(row));
