@@ -35,6 +35,8 @@ const nextConfig = {
         permanent: true,
       },
       { source: '/merch', destination: '/services', permanent: true },
+      // Work page removed 2026-12-30. Temporary, so it can come back cleanly.
+      { source: '/work', destination: '/services', permanent: false },
       // Shop Bundle was renamed Team Bundle (2026-11-22). Keep old links alive.
       {
         source: '/services/shop-bundle/:path*',
