@@ -104,7 +104,6 @@ const structuredData = {
 const primaryNav = [
   { href: '/services', label: 'Services' },
   { href: '/pricing', label: 'Pricing' },
-  { href: '/work', label: 'Work' },
   { href: '/stack', label: 'How we build' },
 ];
 
@@ -298,11 +297,6 @@ function SiteContent({ children }: Readonly<{ children: React.ReactNode }>) {
                 <li>
                   <Link href="/start" className="hover:text-white">
                     Start a project
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/work" className="hover:text-white">
-                    Work
                   </Link>
                 </li>
                 <li>

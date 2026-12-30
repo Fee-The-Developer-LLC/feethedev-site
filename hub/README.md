@@ -24,7 +24,7 @@ Edit `src/routes.mjs` (`DOORS`). Adding a door is one entry.
 | `/hutchrok`                                                           | hutchrok.com                                                   |
 | `/music`                                                              | feetheproducer.com                                             |
 | `/shop`                                                               | runnergangls.com                                               |
-| `/sites/beauty`, `realestate`, `transport`, `apparel`, `music`, `pro` | Each sector's flagship (beauty: FTD showroom until sign-off)   |
+| `/sites/beauty`, `realestate`, `transport`, `apparel`, `music`, `pro` | Each sector's flagship (beauty: FTD services until sign-off)   |
 
 Anything else redirects to `/start`.
 

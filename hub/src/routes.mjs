@@ -51,9 +51,9 @@ export const DOORS = {
     campaign: 'runnergang-hub',
   },
   // "See the website": each sector's flagship. Client sites stay off this
-  // list until the client signs off; beauty points at the FTD showroom.
+  // list until the client signs off; beauty points at FTD services.
   'sites/beauty': {
-    to: 'https://feethedeveloper.com/work',
+    to: 'https://feethedeveloper.com/services',
     company: 'ftd',
     campaign: 'ftd-sector-beauty',
   },

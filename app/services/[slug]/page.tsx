@@ -1,19 +1,20 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { BookingShowcase } from '@/components/offer/BookingShowcase';
 import { OfferButton } from '@/components/offer/OfferButton';
 import { OfferHeader, OfferPhoneBar } from '@/components/offer/OfferChrome';
 import { ProductBuyCut } from '@/components/offer/ProductBuyCut';
 import { ProductConcierge } from '@/components/offer/ProductConcierge';
 import { TrackEvents } from '@/components/TrackEvents';
 import { Section } from '@/components/ui';
-import { bookingShowcaseCta } from '@/lib/booking-showcase';
 import { packageRules, starterFaq, veteranDiscount } from '@/lib/catalog';
 import { conciergeFor } from '@/lib/concierge';
 import { getBuyCut } from '@/lib/product-stories';
 import { getService, services } from '@/lib/services';
 import { defaultOgImage, siteConfig } from '@/lib/site-config';
+
+/** Booking products whose buy buttons report clicks. */
+const trackedBookingProducts = ['own-your-bookings', 'own-your-bookings-plus'];
 
 export const dynamicParams = false;
 
@@ -59,9 +60,8 @@ export default async function OfferPage({ params }: Props) {
   const headline = service.hook ?? service.name;
   const cut = getBuyCut(service.slug);
   const concierge = conciergeFor(service.slug);
-  const showcaseCta = bookingShowcaseCta[service.slug];
   const ctaTrack = (source: string) =>
-    showcaseCta
+    trackedBookingProducts.includes(service.slug)
       ? { event: 'booking_product_cta_click', product: service.slug, source }
       : undefined;
 
@@ -175,15 +175,6 @@ export default async function OfferPage({ params }: Props) {
               {service.notes}
             </p>
           </Section>
-
-          {showcaseCta && service.primary && (
-            <Section className="border-t border-white/10">
-              <BookingShowcase
-                product={service.slug}
-                cta={{ href: service.primary.href, label: showcaseCta }}
-              />
-            </Section>
-          )}
 
           {concierge && (
             <Section className="border-t border-white/10">

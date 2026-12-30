@@ -155,7 +155,6 @@ export default function StackPage() {
         </h2>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <OfferButton href="/services" label="See services" />
-          <OfferButton href="/work" label="See our work" variant="secondary" />
         </div>
         <BookingModal
           label="Or book a $49 consultation"
